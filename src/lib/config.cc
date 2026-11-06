@@ -219,7 +219,12 @@ Config::set_defaults()
 	_player_http_server_port = 8080;
 	_relative_paths = false;
 	_layout_for_short_screen = false;
-	_enable_metal = false;
+	_enable_gpu = false;
+#ifdef DCPOMATIC_OSX
+	_gpu_library = GPULibrary::METAL;
+#else
+	_gpu_library = GPULibrary::GAIL;
+#endif
 
 	_allowed_dcp_frame_rates.clear();
 	_allowed_dcp_frame_rates.push_back(24);
@@ -235,6 +240,10 @@ Config::set_defaults()
 
 #ifdef DCPOMATIC_GROK
 	_grok = {};
+#endif
+
+#ifdef DCPOMATIC_GAIL
+	_gail_gpu_devices.clear();
 #endif
 
 	_main_divider_sash_position = {};
@@ -673,11 +682,24 @@ try
 	_player_http_server_port = f.optional_number_child<int>("PlayerHTTPServerPort").get_value_or(8080);
 	_relative_paths = f.optional_bool_child("RelativePaths").get_value_or(false);
 	_layout_for_short_screen = f.optional_bool_child("LayoutForShortScreen").get_value_or(false);
-	_enable_metal = f.optional_bool_child("EnableMetal").get_value_or(false);
+	_enable_gpu = f.optional_bool_child("EnableGPU").get_value_or(false);
+	if (f.optional_bool_child("EnableMetal").get_value_or(false)) {
+		_enable_gpu = true;
+		_gpu_library = GPULibrary::METAL;
+	}
+	if (auto gpu = f.optional_string_child("GPULibrary")) {
+		_gpu_library = string_to_gpu_library(*gpu);
+	}
 
 #ifdef DCPOMATIC_GROK
 	if (auto grok = f.optional_node_child("Grok")) {
 		_grok = Grok(grok);
+	}
+#endif
+
+#ifdef DCPOMATIC_GAIL
+	for (auto device: f.node_children("GailGPUDevice")) {
+		_gail_gpu_devices.push_back(device->content());
 	}
 #endif
 
@@ -1165,11 +1187,20 @@ Config::write_config() const
 	cxml::add_text_child(root, "RelativePaths", _relative_paths ? "1" : "0");
 	/* [XML] LayoutForShortScreen 1 to set up DCP-o-matic as if the screen were less than 800 pixels high */
 	cxml::add_text_child(root, "LayoutForShortScreen", _layout_for_short_screen ? "1" : "0");
-	/* [XML] EnableMetal 1 to use Metal GPU acceleration on macOS where available, 0 to never use it */
-	cxml::add_text_child(root, "EnableMetal", _enable_metal ? "1" : "0");
+	/* [XML] EnableGPU 1 to use GPU acceleration, 0 to use only the CPU */
+	cxml::add_text_child(root, "EnableGPU", _enable_gpu ? "1" : "0");
+	/* [XML] GPULibrary GPU libraray to use */
+	cxml::add_text_child(root, "GPULibrary", gpu_library_to_string(_gpu_library));
 
 #ifdef DCPOMATIC_GROK
 	_grok.as_xml(cxml::add_child(root, "Grok"));
+#endif
+
+#ifdef DCPOMATIC_GAIL
+	for (auto i: _gail_gpu_devices) {
+		/* [XML] GailGPUDevice ID of a GPU device to use with the Gail library */
+		cxml::add_text_child(root, "GailGPUDevice", i);
+	}
 #endif
 
 	_export.write(cxml::add_child(root, "Export"));

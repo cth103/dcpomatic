@@ -19,26 +19,36 @@
 */
 
 
-#include "preferences_page.h"
+#include "dcpomatic_assert.h"
+#include "gpu_library.h"
 
 
-class CheckBox;
-
-
-class MetalGPUPage : public dcpomatic::preferences::Page
+std::string gpu_library_to_string(GPULibrary library)
 {
-public:
-	MetalGPUPage(wxSize panel_size, int border);
+	switch (library) {
+	case GPULibrary::GAIL:
+		return "gail";
+	case GPULibrary::GROK:
+		return "grok";
+	case GPULibrary::METAL:
+		return "metal";
+	}
 
-	wxString GetName() const override;
-	wxBitmap GetLargeIcon() const override;
+	DCPOMATIC_ASSERT(false);
+}
 
-private:
-	void setup() override;
-	void config_changed() override;
-	void enable_gpu_changed();
 
-	CheckBox* _enable_gpu = nullptr;
-};
+GPULibrary string_to_gpu_library(std::string library)
+{
+	if (library == "gail") {
+		return GPULibrary::GAIL;
+	} else if (library == "grok") {
+		return GPULibrary::GROK;
+	} else if (library == "metal") {
+		return GPULibrary::METAL;
+	}
 
+	DCPOMATIC_ASSERT(false);
+	return GPULibrary::GAIL;
+}
 

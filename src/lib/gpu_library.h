@@ -1,0 +1,37 @@
+/*
+    Copyright (C) 2026 Carl Hetherington <cth@carlh.net>
+
+    This file is part of DCP-o-matic.
+
+    DCP-o-matic is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation; either version 2 of the License, or
+    (at your option) any later version.
+
+    DCP-o-matic is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with DCP-o-matic.  If not, see <http://www.gnu.org/licenses/>.
+
+*/
+
+
+#ifndef DCPOMATIC_GPU_LIBRARY_H
+#define DCPOMATIC_GPU_LIBRARY_H
+
+
+enum class GPULibrary {
+	GAIL,
+	GROK,
+	METAL
+};
+
+
+std::string gpu_library_to_string(GPULibrary library);
+GPULibrary string_to_gpu_library(std::string library);
+
+
+#endif

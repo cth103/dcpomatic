@@ -180,6 +180,7 @@ DCPVideo::encode_locally() const
 	auto xyz = convert_to_xyz(_frame);
 	int noise_amount = 2;
 	int pixel_skip = 16;
+	auto const metal = Config::instance()->enable_gpu() && Config::instance()->gpu_library() == GPULibrary::METAL;
 	while (true) {
 		enc = dcp::compress_j2k(
 			xyz,
@@ -188,7 +189,7 @@ DCPVideo::encode_locally() const
 			_frame->eyes() == Eyes::LEFT || _frame->eyes() == Eyes::RIGHT,
 			_resolution == Resolution::FOUR_K,
 			comment.empty() ? "libdcp" : comment,
-			Config::instance()->enable_metal()
+			metal
 		);
 
 		if (enc.size() >= minimum_size) {

@@ -30,6 +30,7 @@
 #include "audio_mapping.h"
 #include "enum_indexed_vector.h"
 #include "export_config.h"
+#include "gpu_library.h"
 #include "rough_duration.h"
 #include "state.h"
 #include "video_encoding.h"
@@ -652,6 +653,14 @@ public:
 		return _allow_mpeg2;
 	}
 
+	bool enable_gpu() const {
+		return _enable_gpu;
+	}
+
+	GPULibrary gpu_library() const {
+		return _gpu_library;
+	}
+
 #ifdef DCPOMATIC_GROK
 	class Grok
 	{
@@ -670,6 +679,12 @@ public:
 
 	Grok grok() const {
 		return _grok;
+	}
+#endif
+
+#ifdef DCPOMATIC_GAIL
+	std::vector<std::string> gail_gpu_devices() const {
+		return _gail_gpu_devices;
 	}
 #endif
 
@@ -695,10 +710,6 @@ public:
 
 	bool layout_for_short_screen() const {
 		return _layout_for_short_screen;
-	}
-
-	bool enable_metal() const {
-		return _enable_metal;
 	}
 
 	/* SET (mostly) */
@@ -1249,8 +1260,22 @@ public:
 		maybe_set(_allow_mpeg2, allow, ALLOW_ALL_SMPTE_PROFILES);
 	}
 
+	void set_enable_gpu(bool enable) {
+		maybe_set(_enable_gpu, enable);
+	}
+
+	void set_gpu_library(GPULibrary gpu_library) {
+		maybe_set(_gpu_library, gpu_library);
+	}
+
 #ifdef DCPOMATIC_GROK
 	void set_grok(Grok const& grok);
+#endif
+
+#ifdef DCPOMATIC_GAIL
+	void set_gail_gpu_devices(std::vector<std::string> const& ids) {
+		maybe_set(_gail_gpu_devices, ids);
+	}
 #endif
 
 	void set_isdcf_name_part_length(int length) {
@@ -1275,10 +1300,6 @@ public:
 
 	void set_layout_for_short_screen(bool layout) {
 		maybe_set(_layout_for_short_screen, layout);
-	}
-
-	void set_enable_metal(bool metal) {
-		maybe_set(_enable_metal, metal);
 	}
 
 
@@ -1529,10 +1550,15 @@ private:
 	int _player_http_server_port;
 	bool _relative_paths;
 	bool _layout_for_short_screen;
-	bool _enable_metal;
+	bool _enable_gpu;
+	GPULibrary _gpu_library;
 
 #ifdef DCPOMATIC_GROK
 	Grok _grok;
+#endif
+
+#ifdef DCPOMATIC_GAIL
+	std::vector<std::string> _gail_gpu_devices;
 #endif
 
 	ExportConfig _export;
