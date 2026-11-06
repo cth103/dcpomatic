@@ -74,6 +74,7 @@ def options(opt):
     opt.add_option('--workaround-mutter', action='store_true', default=False, help='work around window maximising bug on (e.g.) Ubuntu 24.04')
     opt.add_option('--use-lld',           action='store_true', default=False, help='use lld linker')
     opt.add_option('--enable-disk',       action='store_true', default=False, help='build dcpomatic2_disk tool; requires Boost process, lwext4 and nanomsg libraries')
+    opt.add_option('--enable-gail',       action='store_true', default=False, help='build with support for gail J2K encoder')
     opt.add_option('--enable-grok',       action='store_true', default=False, help='build with support for grok J2K encoder')
     opt.add_option('--warnings-are-errors', action='store_true', default=False, help='build with -Werror')
     opt.add_option('--wx-config',         help='path to wx-config')
@@ -106,6 +107,7 @@ def configure(conf):
     conf.env.DEBUG = conf.options.enable_debug
     conf.env.STATIC_DCPOMATIC = conf.options.static_dcpomatic
     conf.env.ENABLE_DISK = conf.options.enable_disk
+    conf.env.ENABLE_GAIL = conf.options.enable_gail
     conf.env.ENABLE_GROK = conf.options.enable_grok
     if conf.options.destdir == '':
         conf.env.INSTALL_PREFIX = conf.options.prefix
@@ -167,6 +169,9 @@ def configure(conf):
 
     if conf.options.enable_disk:
         conf.env.append_value('CXXFLAGS', '-DDCPOMATIC_DISK')
+
+    if conf.options.enable_gail:
+        conf.env.append_value('CXXFLAGS', '-DDCPOMATIC_GAIL')
 
     if conf.options.enable_grok:
         conf.env.append_value('CXXFLAGS', '-DDCPOMATIC_GROK')
@@ -355,6 +360,8 @@ def configure(conf):
             break
     conf.check_cfg(package='leqm_nrt', args='--cflags --libs', uselib_store='LEQM_NRT', mandatory=True)
     conf.check_cfg(package='libttf-1.0', args='--cflags --libs', uselib_store='TTF', mandatory=True)
+    if conf.options.enable_gail:
+        conf.check_cfg(package='gail', args='--cflags --libs', uselib_store='GAIL', mandatory=True)
 
     if conf.options.static_cxml:
         conf.check_cfg(package='libcxml', args='libcxml >= 0.17.0 --cflags', uselib_store='CXML', mandatory=True)
