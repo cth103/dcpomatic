@@ -58,6 +58,7 @@ Page::create_window(wxWindow* parent)
 	setup();
 	_window_exists = true;
 	config_changed(Config::Property::OTHER);
+	config_changed(Config::Property::GPU_LIBRARY);
 
 	_panel->Bind(wxEVT_DESTROY, bind(&Page::window_destroyed, this));
 
