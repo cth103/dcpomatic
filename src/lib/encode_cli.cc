@@ -457,7 +457,7 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 		return {};
 	} else if (command == "list-gpus") {
 		int N = 0;
-		for (auto gpu: get_gpu_names()) {
+		for (auto gpu: grk_plugin::get_gpu_names()) {
 			out(fmt::format("{}: {}\n", N++, gpu));
 		}
 		return {};

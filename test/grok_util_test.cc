@@ -34,7 +34,7 @@ BOOST_AUTO_TEST_CASE(get_gpu_names_test)
 	grok.binary_location = "test";
 	Config::instance()->set_grok(grok);
 
-	auto names = get_gpu_names();
+	auto names = grk_plugin::get_gpu_names();
 	BOOST_REQUIRE_EQUAL(names.size(), 3U);
 	BOOST_CHECK_EQUAL(names[0], "Foo bar baz");
 	BOOST_CHECK_EQUAL(names[1], "Spondoolix Mega Kompute 2000");

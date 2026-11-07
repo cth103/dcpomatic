@@ -32,7 +32,7 @@ using std::vector;
 
 
 vector<string>
-get_gpu_names()
+grk_plugin::get_gpu_names()
 {
 	auto const binary = Config::instance()->grok().binary_location / "gpu_lister";
 

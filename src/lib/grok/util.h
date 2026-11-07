@@ -24,4 +24,9 @@
 #include <vector>
 
 
+namespace grk_plugin {
+
 extern std::vector<std::string> get_gpu_names();
+
+}
+
