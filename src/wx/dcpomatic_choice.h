@@ -44,8 +44,8 @@ public:
 	int size() const;
 
 	void set(int index);
-	void set_by_data(wxString const& data);
-	void set_by_data(std::string const& data);
+	bool set_by_data(wxString const& data);
+	bool set_by_data(std::string const& data);
 	boost::optional<int> get() const;
 	boost::optional<std::string> get_data() const;
 
