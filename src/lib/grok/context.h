@@ -99,8 +99,8 @@ public:
 	explicit GrokContext(DcpomaticContext* dcpomatic_context)
 		: _dcpomatic_context(dcpomatic_context)
 	{
-		auto grok = Config::instance()->grok();
-		if (!grok.enable) {
+		auto config = Config::instance();
+		if (!config->enable_gpu() || config->gpu_library() != GPULibrary::GROK) {
 			return;
 		}
 

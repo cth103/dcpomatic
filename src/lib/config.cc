@@ -1802,8 +1802,7 @@ Config::Grok::Grok()
 
 
 Config::Grok::Grok(cxml::ConstNodePtr node)
-	: enable(node->bool_child("Enable"))
-	, binary_location(node->string_child("BinaryLocation"))
+	: binary_location(node->string_child("BinaryLocation"))
 	, selected(node->number_child<int>("Selected"))
 	, licence_server(node->string_child("LicenceServer"))
 	, licence(node->string_child("Licence"))
@@ -1818,7 +1817,6 @@ void
 Config::Grok::as_xml(xmlpp::Element* node) const
 {
 	node->add_child("BinaryLocation")->add_child_text(binary_location.string());
-	node->add_child("Enable")->add_child_text((enable ? "1" : "0"));
 	node->add_child("Selected")->add_child_text(fmt::to_string(selected));
 	node->add_child("LicenceServer")->add_child_text(licence_server);
 	node->add_child("Licence")->add_child_text(licence);

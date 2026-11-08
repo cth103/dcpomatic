@@ -130,15 +130,23 @@ BOOST_AUTO_TEST_CASE(encode_cli_enable_grok)
 	boost::filesystem::create_directories(config);
 	ConfigRestorer cr(config);
 
+	{
+		vector<string> output;
+		auto error = run({ "cli", "config", "gpu-library", "grok" }, output);
+		BOOST_CHECK(output.empty());
+		BOOST_CHECK(!error);
+	}
+
 	for (auto value: vector<string>{ "1", "0"}) {
 		vector<string> output;
-		auto error = run({ "cli", "config", "grok-enable", value }, output);
+		auto error = run({ "cli", "config", "enable-gpu", value }, output);
 		BOOST_CHECK(output.empty());
 		BOOST_CHECK(!error);
 
 		cxml::Document check("Config");
 		check.read_file(config / "2.20" / "config.xml");
-		BOOST_CHECK_EQUAL(check.node_child("Grok")->string_child("Enable"), value);
+		BOOST_CHECK_EQUAL(check.string_child("EnableGPU"), value);
+		BOOST_CHECK_EQUAL(check.string_child("GPULibrary"), "grok");
 	}
 }
 

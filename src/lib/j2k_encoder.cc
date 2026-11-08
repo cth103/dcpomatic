@@ -100,7 +100,8 @@ J2KEncoder::J2KEncoder(shared_ptr<const Film> film, Writer& writer)
 #ifdef DCPOMATIC_GROK
 	auto grok = Config::instance()->grok();
 	_dcpomatic_context = new grk_plugin::DcpomaticContext(film, writer, _history, grok.binary_location);
-	if (grok.enable) {
+	auto config = Config::instance();
+	if (config->enable_gpu() && config->gpu_library() == GPULibrary::GROK) {
 		_context = new grk_plugin::GrokContext(_dcpomatic_context);
 	}
 #endif
@@ -134,16 +135,11 @@ void
 J2KEncoder::servers_list_changed()
 {
 	auto config = Config::instance();
-#ifdef DCPOMATIC_GROK
-	auto const grok_enable = config->grok().enable;
-#else
-	auto const grok_enable = false;
-#endif
 
-	auto const cpu = (grok_enable || config->only_servers_encode()) ? 0 : config->master_encoding_threads();
-	auto const gpu = grok_enable ? config->master_encoding_threads() : 0;
+	auto const cpu = (config->enable_gpu() || config->only_servers_encode()) ? 0 : config->master_encoding_threads();
+	auto const gpu = config->enable_gpu() ? config->master_encoding_threads() : 0;
 
-	LOG_GENERAL("Thread counts from: grok={}, only_servers={}, master={}", grok_enable ? "yes" : "no", config->only_servers_encode() ? "yes" : "no", config->master_encoding_threads());
+	LOG_GENERAL("Thread counts from: gpu={}, only_servers={}, master={}", config->enable_gpu() ? "yes" : "no", config->only_servers_encode() ? "yes" : "no", config->master_encoding_threads());
 	remake_threads(cpu, gpu, EncodeServerFinder::instance()->servers());
 }
 
@@ -162,10 +158,10 @@ void
 J2KEncoder::pause()
 {
 #ifdef DCPOMATIC_GROK
-	if (!Config::instance()->grok().enable) {
+	auto config = Config::instance();
+	if (!config->enable_gpu() || config->gpu_library() != GPULibrary::GROK) {
 		return;
 	}
-	return;
 
 	/* XXX; the same problem may occur here as in the destructor, perhaps? */
 
@@ -183,7 +179,8 @@ J2KEncoder::pause()
 void J2KEncoder::resume()
 {
 #ifdef DCPOMATIC_GROK
-	if (!Config::instance()->grok().enable) {
+	auto config = Config::instance();
+	if (!config->enable_gpu() || config->gpu_library() != GPULibrary::GROK) {
 		return;
 	}
 
@@ -226,7 +223,8 @@ J2KEncoder::end()
 	*/
 	for (auto & i: _queue) {
 #ifdef DCPOMATIC_GROK
-		if (Config::instance()->grok().enable) {
+		auto config = Config::instance();
+		if (config->enable_gpu() && config->gpu_library() == GPULibrary::GROK) {
 			if (!_context->scheduleCompress(i)){
 				LOG_GENERAL(N_("[{}] J2KEncoder thread pushes frame {} back onto queue after failure"), thread_id(), i.index());
 				// handle error
@@ -407,21 +405,23 @@ J2KEncoder::remake_threads(int cpu, int gpu, list<EncodeServerDescription> serve
 	remove_threads(cpu, current_cpu_threads, is_cpu_thread);
 
 #ifdef DCPOMATIC_GROK
-	/* GPU */
+	if (Config::instance()->gpu_library() == GPULibrary::GROK) {
+		auto const is_grok_thread = [](shared_ptr<J2KEncoderThread> thread) {
+			return static_cast<bool>(dynamic_pointer_cast<GrokJ2KEncoderThread>(thread));
+		};
 
-	auto const is_grok_thread = [](shared_ptr<J2KEncoderThread> thread) {
-		return static_cast<bool>(dynamic_pointer_cast<GrokJ2KEncoderThread>(thread));
-	};
+		auto const current_gpu_threads = std::count_if(_threads.begin(), _threads.end(), is_grok_thread);
 
-	auto const current_gpu_threads = std::count_if(_threads.begin(), _threads.end(), is_grok_thread);
+		for (auto i = current_gpu_threads; i < gpu; ++i) {
+			auto thread = make_shared<GrokJ2KEncoderThread>(*this, _context);
+			thread->start();
+			_threads.push_back(thread);
+		}
 
-	for (auto i = current_gpu_threads; i < gpu; ++i) {
-		auto thread = make_shared<GrokJ2KEncoderThread>(*this, _context);
-		thread->start();
-		_threads.push_back(thread);
+		remove_threads(gpu, current_gpu_threads, is_grok_thread);
 	}
+#endif
 
-	remove_threads(gpu, current_gpu_threads, is_grok_thread);
 #endif
 
 	/* Remote */
