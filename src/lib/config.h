@@ -670,7 +670,6 @@ public:
 
 		void as_xml(xmlpp::Element* node) const;
 
-		bool enable = false;
 		boost::filesystem::path binary_location;
 		int selected = 0;
 		std::string licence_server;

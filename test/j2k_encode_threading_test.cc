@@ -128,7 +128,8 @@ BOOST_AUTO_TEST_CASE(transcode_stops_when_gpu_enabled_with_no_gpu)
 	grk_plugin::setMessengerLogger(new grk_plugin::GrokLogger("[GROK] "));
 
 	Config::Grok grok;
-	grok.enable = true;
+	Config::instance()->set_enable_gpu(true);
+	Config::instance()->set_gpu_library(GPULibrary::GROK);
 	Config::instance()->set_grok(grok);
 
 	auto content = content_factory(TestPaths::private_data() / "clapperboard.mp4");

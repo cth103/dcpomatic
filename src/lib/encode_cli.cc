@@ -75,10 +75,12 @@ help(function <void (string)> out)
 	out("  make-dcp <FILM>                   make DCP from the given film; default if no other command is specified\n");
 	out(variant::insert_dcpomatic("  list-servers                      display a list of encoding servers that {} can use (until Ctrl-C)\n"));
 	out("  dump <FILM>                       show a summary of the film's settings\n");
+#if defined(DCPOMATIC_GROK) || defined(DCPOMATIC_OSX)
 	out("  convert-screen-db <in> <out>      convert a given XML screen database to SQLite\n");
-#ifdef DCPOMATIC_GROK
 	out("  config-params                     list the parameters that can be set with `config`\n");
 	out("  config <PARAMETER> <VALUE>        set a DCP-o-matic configuration value\n");
+#endif
+#ifdef DCPOMATIC_GROK
 	out("  list-gpus                         list available GPUs\n");
 #endif
 
@@ -395,15 +397,15 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 	vector<string> commands = {
 		"make-dcp",
 		"list-servers",
-#ifdef DCPOMATIC_GROK
+#if defined(DCPOMATIC_GROK) || defined(DCPOMATIC_OSX)
 		"dump",
 		"config-params",
 		"config",
-		"list-gpus"
-#else
-		"dump",
-		"convert-screen-db"
 #endif
+#ifdef DCPOMATIC_GROK
+		"list-gpus",
+#endif
+		"convert-screen-db"
 	};
 
 	if (optind < argc - 1) {
@@ -416,46 +418,73 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 		}
 	}
 
-
-#ifdef DCPOMATIC_GROK
+#if defined(DCPOMATIC_GROK) || defined(DCPOMATIC_OSX)
 	if (command == "config-params") {
 		out("Configurable parameters:\n\n");
+		out("  enable-gpu             use a GPU for encoding (1 to enable, 0 to disable)\n");
+		out("  gpu-library            GPU support library to use (gail, grok or metal)\n");
+#ifdef DCPOMATIC_GROK
 		out("  grok-licence           licence string for using the Grok JPEG2000 encoder\n");
-		out("  grok-enable            1 to enable the Grok encoder, 0 to disable it\n");
 		out("  grok-binary-location   directory containing Grok binaries\n");
 		out("  grok-gpu-index         index of GPU to use (from 0, see list-gpus)\n");
+#endif
 		return {};
 	}
+#endif
 
+#if defined(DCPOMATIC_GROK) || defined(DCPOMATIC_GAIL) || defined(DCPOMATIC_OSX)
 	if (command == "config") {
 		if (optind < argc - 1) {
 			string const parameter = argv[optind++];
 			string const value = argv[optind++];
+			bool used = false;
+
+			if (parameter == "enable-gpu") {
+				if (value == "1") {
+					Config::instance()->set_enable_gpu(true);
+				} else if (value == "0") {
+					Config::instance()->set_enable_gpu(false);
+				} else {
+					return fmt::format("Invalid value {} for enable-gpu (use 1 to enable, 0 to disable)", value);
+				}
+				used = true;
+			} else if (parameter == "gpu-library") {
+				try {
+					Config::instance()->set_gpu_library(string_to_gpu_library(value));
+				} catch (...) {
+					return fmt::format("Unrecognised GPU library");
+				}
+				used = true;
+			}
+
+#ifdef DCPOMATIC_GROK
 			auto grok = Config::instance()->grok();
 			if (parameter == "grok-licence") {
 				grok.licence = value;
-			} else if (parameter == "grok-enable") {
-				if (value == "1") {
-					grok.enable = true;
-				} else if (value == "0") {
-					grok.enable = false;
-				} else {
-					return fmt::format("Invalid value {} for grok-enable (use 1 to enable, 0 to disable)", value);
-				}
+				used = true;
 			} else if (parameter == "grok-binary-location") {
 				grok.binary_location = value;
+				used = true;
 			} else if (parameter == "grok-gpu-index") {
 				grok.selected = dcp::raw_convert<int>(value);
-			} else {
-				return fmt::format("Unrecognised configuration parameter `{}'", parameter);
+				used = true;
 			}
 			Config::instance()->set_grok(grok);
+#endif
+			if (!used) {
+				return fmt::format("Unrecognised configuration parameter `{}'", parameter);
+			}
+
 			Config::instance()->write();
 		} else {
 			return fmt::format("Missing configuration parameter: use {} config <parameter> <value>", program_name);
 		}
 		return {};
-	} else if (command == "list-gpus") {
+	}
+#endif
+
+#ifdef DCPOMATIC_GROK
+	if (command == "list-gpus") {
 		int N = 0;
 		for (auto gpu: grk_plugin::get_gpu_names()) {
 			out(fmt::format("{}: {}\n", N++, gpu));

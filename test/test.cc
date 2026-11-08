@@ -138,6 +138,7 @@ setup_test_config()
 	Config::instance()->set_dcp_asset_filename_format(dcp::NameFormat("%t"));
 	Config::instance()->set_cinemas_file(boost::filesystem::current_path() / "build/test/cinemas.sqlite3");
 	Config::instance()->set_dkdm_recipients_file("build/test/dkdm_recipients.sqlite3");
+	Config::instance()->set_enable_gpu(false);
 }
 
 
