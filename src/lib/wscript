@@ -287,6 +287,7 @@ def build(bld):
 
     if bld.env.ENABLE_GAIL:
         obj.uselib += ' GAIL'
+        obj.source += ' gail_j2k_encoder_thread.cc'
 
     if bld.env.TARGET_WINDOWS_64 or bld.env.TARGET_WINDOWS_32:
         obj.uselib += ' WINSOCK2 DBGHELP SHLWAPI MSWSOCK BOOST_LOCALE SETUPAPI OLE32 UUID'

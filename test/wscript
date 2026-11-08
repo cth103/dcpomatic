@@ -42,6 +42,8 @@ def build(bld):
         obj.uselib += 'WINSOCK2 DBGHELP SHLWAPI MSWSOCK BOOST_LOCALE SETUPAPI OLE32 UUID '
     if bld.env.TARGET_LINUX:
         obj.uselib += 'DL '
+    if bld.env.ENABLE_GAIL:
+        obj.uselib += 'GAIL '
     obj.use    = 'libdcpomatic2'
     obj.source = """
                  2536_regression_test.cc

@@ -71,6 +71,8 @@ public:
 	void convert_to_xyz(uint16_t* dst) const;
 	dcp::Size get_size() const;
 
+	bool has_colour_conversion() const;
+
 private:
 
 	void add_metadata(xmlpp::Element *) const;
