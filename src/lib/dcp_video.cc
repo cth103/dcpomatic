@@ -330,3 +330,11 @@ DCPVideo::same(shared_ptr<const DCPVideo> other) const
 
 	return _frame->same(other->_frame);
 }
+
+
+bool
+DCPVideo::has_colour_conversion() const
+{
+	return static_cast<bool>(_frame->colour_conversion());
+}
+

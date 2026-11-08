@@ -36,6 +36,9 @@
 #include "grok/context.h"
 #include "grok_j2k_encoder_thread.h"
 #endif
+#ifdef DCPOMATIC_GAIL
+#include "gail_j2k_encoder_thread.h"
+#endif
 #include "remote_j2k_encoder_thread.h"
 #include "j2k_encoder.h"
 #include "log.h"
@@ -95,6 +98,9 @@ J2KEncoder::J2KEncoder(shared_ptr<const Film> film, Writer& writer)
 	, _waker(Waker::Reason::ENCODING)
 #ifdef DCPOMATIC_GROK
 	, _give_up(false)
+#endif
+#ifdef DCPOMATIC_GAIL
+	, _gail(film)
 #endif
 {
 #ifdef DCPOMATIC_GROK
@@ -422,6 +428,22 @@ J2KEncoder::remake_threads(int cpu, int gpu, list<EncodeServerDescription> serve
 	}
 #endif
 
+#ifdef DCPOMATIC_GAIL
+	if (Config::instance()->gpu_library() == GPULibrary::GAIL) {
+		auto const is_gail_thread = [](shared_ptr<J2KEncoderThread> thread) {
+			return static_cast<bool>(dynamic_pointer_cast<GailJ2KEncoderThread>(thread));
+		};
+
+		auto const current_gail_threads = std::count_if(_threads.begin(), _threads.end(), is_gail_thread);
+
+		for (auto i = current_gail_threads; i < gpu; ++i) {
+			auto thread = make_shared<GailJ2KEncoderThread>(*this, _gail);
+			thread->start();
+			_threads.push_back(thread);
+		}
+
+		remove_threads(gpu, current_gail_threads, is_gail_thread);
+	}
 #endif
 
 	/* Remote */

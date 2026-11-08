@@ -607,10 +607,12 @@ protected:
 		_library->set_by_data(gpu_library_to_string(Config::instance()->gpu_library()));
 
 		/* Grok */
+#ifdef DCPOMATIC_GROK
 		auto grok = Config::instance()->grok();
 		_grok_binary_location->SetPath(std_to_wx(grok.binary_location.string()));
 		checked_set(_grok_licence_server, grok.licence_server);
 		checked_set(_grok_licence, grok.licence);
+#endif
 
 		setup_visibility();
 		setup_sensitivity();
@@ -675,6 +677,7 @@ private:
 		setup_sensitivity();
 	}
 
+#ifdef DCPOMATIC_GROK
 	void grok_binary_location_changed()
 	{
 		auto grok = Config::instance()->grok();
@@ -695,6 +698,7 @@ private:
 		grok.licence = _grok_licence->get();
 		Config::instance()->set_grok(grok);
 	}
+#endif
 
 	void setup_visibility()
 	{
