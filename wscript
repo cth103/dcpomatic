@@ -362,6 +362,8 @@ def configure(conf):
     conf.check_cfg(package='libttf-1.0', args='--cflags --libs', uselib_store='TTF', mandatory=True)
     if conf.options.enable_gail:
         conf.check_cfg(package='gail', args='--cflags --libs', uselib_store='GAIL', mandatory=True)
+        conf.check_cfg(package='cudart-12.9', args='--cflags --libs', uselib_store='CUDART12', mandatory=False)
+        conf.check_cfg(package='cudart-13.5', args='--cflags --libs', uselib_store='CUDART13', mandatory=False)
 
     if conf.options.static_cxml:
         conf.check_cfg(package='libcxml', args='libcxml >= 0.17.0 --cflags', uselib_store='CXML', mandatory=True)

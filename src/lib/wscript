@@ -286,7 +286,7 @@ def build(bld):
         obj.source += ' grok_j2k_encoder_thread.cc grok/util.cc'
 
     if bld.env.ENABLE_GAIL:
-        obj.uselib += ' GAIL'
+        obj.uselib += ' GAIL CUDART12 CUDART13'
         obj.source += ' gail_j2k_encoder_thread.cc'
 
     if bld.env.TARGET_WINDOWS_64 or bld.env.TARGET_WINDOWS_32:

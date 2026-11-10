@@ -316,6 +316,12 @@ def write_installer(bits, dcpomatic_version, debug, disk, variant):
             print('File "%static_deps%/bin/libreadline8.dll"', file=f)
             print('File "%static_deps%/bin/libmman.dll"', file=f)
 
+        # The ones in static_deps are the ones built by hand with MSVC,
+        # so we want these rather than the ones in cdist_deps.
+        print('File "%static_deps%/bin/gail.dll"', file=f)
+        print('File "%static_deps%/bin/gail_cuda12.dll"', file=f)
+        print('File "%static_deps%/bin/gail_cuda13.dll"', file=f)
+
         print('File /oname=dcpomatic2_verify_cli.exe "%cdist_deps%/bin/dcpverify.exe"', file=f)
         print('File /oname=dcpomatic2_kdm_inspect.exe "%cdist_deps%/bin/dcpkdm.exe"', file=f)
         print('File "%cdist_deps%/bin/leqm_nrt.dll"', file=f)
