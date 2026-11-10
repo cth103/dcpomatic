@@ -416,6 +416,19 @@ def build_with_cpp17(target):
     )
 
 
+def build_with_gail(target):
+    linux = (
+        ('ubuntu', '24.04'),
+        ('ubuntu', '26.04'),
+        ('debian', '13'),
+        ('fedora', '44'),
+        ('rocky', '10'),
+        ('rocky', '9'),
+    )
+
+    return target.platform == 'windows' or (target.platform == 'linux' and target.cpu == 'x86' and (target.distro, target.version) in linux)
+
+
 def dependencies(target, options):
     deps = [('libdcp', 'v1.11.2', {'c++17': build_with_cpp17(target)})]
     deps.append(('libsub', 'v1.6.65'))
@@ -431,6 +444,8 @@ def dependencies(target, options):
     deps.append(('lwext4', '5eb5608487fa0884822bb4805da32ba11d2a86f6'))
     if build_tests(target):
         deps.append(('ffcmp', '2cc1cb22b612'))
+    if build_with_gail(target):
+        deps.append(('libgail', '5abb1c6ab10b7fd2902aad9ae2ef90105dc6eb60'))
 
     return deps
 
@@ -495,6 +510,9 @@ def configure_options(target, options, for_package=False):
         (target.distro == 'ubuntu' and target.version == "24.04") or target.distro == 'fedora'
     ):
         opt += ' --enable-grok'
+
+    if build_with_gail(target):
+        opt += ' --enable-gail'
 
     if build_with_cpp17(target):
         opt += ' --c++17'

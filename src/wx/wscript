@@ -361,7 +361,7 @@ def build(bld):
     obj.target = 'dcpomatic2-wx'
 
     if bld.env.ENABLE_GAIL:
-        obj.uselib += ' GAIL'
+        obj.uselib += 'GAIL CUDART12 CUDART13 '
 
     i18n.po_to_mo(os.path.join('src', 'wx'), 'libdcpomatic2-wx', bld)
     # Extra wxWidgets .mo file (not installed by wxWidgets apparently) that contains some
