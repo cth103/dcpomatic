@@ -197,6 +197,9 @@ BOOST_AUTO_TEST_CASE (config_upgrade_test1)
 	check_xml(dir / "2.20" / "config.xml", "test/data/2.20.config.windows.sqlite.xml", {});
 #elif defined(DCPOMATIC_GROK)
 	check_xml(dir / "2.20" / "config.xml", "test/data/2.20.config.sqlite.grok.xml", {});
+#elif defined(DCPOMATIC_OSX)
+	/* This file has metal for the selected GPU */
+	check_xml(dir / "2.20" / "config.xml", "test/data/2.20.config.macos.sqlite.xml", {});
 #else
 	check_xml(dir / "2.20" / "config.xml", "test/data/2.20.config.sqlite.xml", {});
 #endif
@@ -233,6 +236,9 @@ BOOST_AUTO_TEST_CASE (config_upgrade_test2)
 	check_xml(dir / "config.xml", "test/data/2.16.config.windows.xml", {});
 #elif defined(DCPOMATIC_GROK)
 	check_xml(dir / "2.20" / "config.xml", "test/data/2.20.config.grok.xml", {});
+	check_xml(dir / "config.xml", "test/data/2.16.config.xml", {});
+#elif defined(DCPOMATIC_OSX)
+	check_xml(dir / "2.20" / "config.xml", "test/data/2.20.config.macos.xml", {});
 	check_xml(dir / "config.xml", "test/data/2.16.config.xml", {});
 #else
 	check_xml(dir / "2.20" / "config.xml", "test/data/2.20.config.xml", {});
