@@ -27,8 +27,6 @@ using std::list;
 using std::pair;
 using std::make_pair;
 using std::weak_ptr;
-using std::shared_ptr;
-using boost::optional;
 using namespace dcpomatic;
 
 
