@@ -998,7 +998,7 @@ Player::emit_video_until(DCPTime time)
 			_next_video_time = time + one_video_frame();
 		}
 
-		if (_delay.size() < 3) {
+		if (_delay.size() < 12) {
 			return;
 		}
 

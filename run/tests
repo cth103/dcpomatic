@@ -3,7 +3,7 @@
 # e.g. --run_tests=foo
 set -e
 
-PRIVATE_GIT="089a95bbefc231594d327153fbe72edf1bc2fc77"
+PRIVATE_GIT="53660b05ca2b11595ca97b35a59686594e08ca00"
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 source $DIR/environment
