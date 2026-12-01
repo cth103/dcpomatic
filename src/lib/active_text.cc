@@ -20,6 +20,7 @@
 
 
 #include "active_text.h"
+#include "dcpomatic_log.h"
 #include "text_content.h"
 
 
@@ -52,13 +53,13 @@ ActiveText::operator=(ActiveText&& other)
  *  @param always_burn_captions Always burn captions even if their content is not set to burn.
  */
 list<PlayerText>
-ActiveText::get_burnt(DCPTimePeriod period, bool always_burn_captions) const
+ActiveText::get_burnt(DCPTimePeriod period, bool always_burn_captions)
 {
 	boost::mutex::scoped_lock lm(_mutex);
 
 	list<PlayerText> ps;
 
-	for (auto const& i: _data) {
+	for (auto& i: _data) {
 
 		auto caption = i.first.lock();
 		if (!caption) {
@@ -70,11 +71,12 @@ ActiveText::get_burnt(DCPTimePeriod period, bool always_burn_captions) const
 			continue;
 		}
 
-		for (auto j: i.second) {
+		for (auto& j: i.second) {
 			DCPTimePeriod test(j.from, j.to.get_value_or(DCPTime::max()));
 			auto overlap = period.overlap(test);
 			if (overlap && overlap->duration() > DCPTime(period.duration().get() / 2)) {
 				ps.push_back(j.subs);
+				j.taken = true;
 			}
 		}
 	}
@@ -97,6 +99,11 @@ ActiveText::clear_before(DCPTime time)
 		for (auto j: i.second) {
 			if (!j.to || j.to.get() >= time) {
 				as.push_back(j);
+				if (!j.taken && j.from < time) {
+					LOG_WARNING("Text at {} might start late; truncated before {}", to_string(j.from), to_string(time));
+				}
+			} else if (!j.taken) {
+				LOG_WARNING("Text at {} was dropped without being used", to_string(j.from));
 			}
 		}
 		if (!as.empty()) {
