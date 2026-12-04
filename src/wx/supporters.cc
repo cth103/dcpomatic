@@ -504,6 +504,7 @@ supported_by.Add (wxT ("Mar Vivo Films"));
 supported_by.Add (wxT ("Yellow House Films"));
 supported_by.Add (wxT ("Goldcrest Films"));
 supported_by.Add (wxT ("Indigo Republic Films"));
+supported_by.Add (wxT ("Djeli Films"));
 supported_by.Add (wxT ("Lifetime Heritage Films"));
 supported_by.Add (wxT ("Future Dark Films"));
 supported_by.Add (wxT ("Trinder Films"));
