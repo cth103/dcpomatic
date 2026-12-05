@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: LIBDCPOMATIC\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-11 01:23+0100\n"
+"POT-Creation-Date: 2026-12-04 10:28+0100\n"
 "PO-Revision-Date: 2026-05-17 10:45+0800\n"
 "Last-Translator: Dian Li <xslidian@gmail.com>\n"
 "Language-Team: Chinese Simplified (Hanyuan branch)\n"
@@ -297,7 +297,7 @@ msgstr "分析音频中"
 msgid "Analysing subtitles"
 msgstr "分析字幕中"
 
-#: src/lib/hints.cc:780
+#: src/lib/hints.cc:781
 msgid ""
 "At least one DCP track of closed caption content has no language, so the "
 "closed caption file in your DCP will have no language.  Set a language for "
@@ -309,57 +309,57 @@ msgid ""
 "At least one marker comes after the end of the project and will be ignored."
 msgstr "至少有一个标记出现在项目结束后，将被忽略。"
 
-#: src/lib/hints.cc:530
+#: src/lib/hints.cc:531
 msgid "At least one of your closed caption files is larger than "
 msgstr "至少有一个隐藏字幕文件过大了 "
 
-#: src/lib/hints.cc:524
+#: src/lib/hints.cc:525
 msgid "At least one of your closed caption files' XML part is larger than "
 msgstr "至少有一个隐藏式字幕文件的XML部分过大了 "
 
-#: src/lib/hints.cc:536
+#: src/lib/hints.cc:537
 msgid "At least one of your subtitle files is larger than "
 msgstr "至少有一个字幕文件过大了 "
 
-#: src/lib/hints.cc:494
+#: src/lib/hints.cc:495
 msgid ""
 "At least one of your subtitle lines has more than 52 characters.  It is "
 "recommended to make each line 52 characters at most in length."
 msgstr "至少有一行字幕超过52个字符，  建议每行最多52个字符。"
 
-#: src/lib/hints.cc:496
+#: src/lib/hints.cc:497
 msgid ""
 "At least one of your subtitle lines has more than 79 characters.  You should "
 "make each line 79 characters at most in length."
 msgstr "至少有一行字幕超过79个字符，  你应该让每行最多79个字符。"
 
-#: src/lib/hints.cc:693
+#: src/lib/hints.cc:694
 msgid ""
 "At least one of your subtitles has more than 3 lines.  It is advisable to "
 "use no more than 3 lines."
 msgstr "您的字幕中至少有一个超过3行，  建议使用不超过3行。"
 
-#: src/lib/hints.cc:660
+#: src/lib/hints.cc:661
 msgid ""
 "At least one of your subtitles lasts less than 15 frames.  It is advisable "
 "to make each subtitle at least 15 frames long."
 msgstr "您的字幕中至少有一个持续时间少于15帧，  建议每个字幕至少15帧长。"
 
-#: src/lib/hints.cc:665
+#: src/lib/hints.cc:666
 msgid ""
 "At least one of your subtitles starts less than 2 frames after the previous "
 "one.  It is advisable to make the gap between subtitles at least 2 frames."
 msgstr ""
 "至少有一个字幕在前一个字幕后不到2帧开始，  建议字幕之间的间隔至少为2帧。"
 
-#: src/lib/hints.cc:776
+#: src/lib/hints.cc:777
 msgid ""
 "At least one piece of closed caption content has no DCP track, so the closed "
 "caption file in your DCP will have no language.  Choose or create a DCP "
 "track for each piece of closed caption content."
 msgstr ""
 
-#: src/lib/hints.cc:736
+#: src/lib/hints.cc:737
 msgid ""
 "At least one piece of subtitle content has no specified language.  It is "
 "advisable to set the language for each piece of subtitle content in the "
@@ -471,7 +471,7 @@ msgstr "不能包含斜杠"
 msgid "Cannot handle pixel format {} during {}"
 msgstr "在 {} 不能处理图片格式 {}"
 
-#: src/lib/film.cc:1994
+#: src/lib/film.cc:1993
 msgid "Cannot make a KDM as this project is not encrypted."
 msgstr "不能生成KDM，因为项目没有被加密。"
 
@@ -499,7 +499,7 @@ msgstr "检查其新设置后再试。"
 msgid "Checking content"
 msgstr "检查媒体内容中"
 
-#: src/lib/reel_writer.cc:252
+#: src/lib/reel_writer.cc:260
 msgid "Checking existing image data"
 msgstr "检查现有的图像数据"
 
@@ -555,7 +555,7 @@ msgstr "色彩空间"
 msgid "Combine DCPs"
 msgstr "合并 DCP"
 
-#: src/lib/writer.cc:523
+#: src/lib/writer.cc:531
 msgid "Computing digests"
 msgstr "计算Hash值中"
 
@@ -710,7 +710,7 @@ msgstr "正在复制DCP"
 msgid "Copying DCPs to {}"
 msgstr "复制DCP到 {}"
 
-#: src/lib/reel_writer.cc:188
+#: src/lib/reel_writer.cc:196
 msgid "Copying existing asset"
 msgstr "正在拷贝已经存在的资产"
 
@@ -738,7 +738,7 @@ msgstr "无法创建远程目录 {} ({})"
 msgid "Could not decode JPEG2000 file {} ({})"
 msgstr "无法解码JPEG2000文件{} ({})"
 
-#: src/lib/ffmpeg_image_proxy.cc:163
+#: src/lib/ffmpeg_image_proxy.cc:169
 #, c++-format
 msgid "Could not decode image ({})"
 msgstr "无法解码图像({})"
@@ -821,11 +821,11 @@ msgstr "DCI Flat(遮幅/1.77/1.78/1.85)"
 msgid "DCI Scope"
 msgstr "DCI Scope(宽银幕/2.35/2.39)"
 
-#: src/lib/film.cc:2102
+#: src/lib/film.cc:2101
 msgid "DCP"
 msgstr "DCP"
 
-#: src/lib/film.cc:2099
+#: src/lib/film.cc:2098
 #, c++-format
 msgid "DCP (via {})"
 msgstr "DCP (via {})"
@@ -852,7 +852,7 @@ msgstr "DCP队列将在速度 %.1f%% 下运行。\n"
 msgid "DCP will use every other frame of the content.\n"
 msgstr "将使用隔帧打包DCP。\n"
 
-#: src/lib/film.cc:1906
+#: src/lib/film.cc:1905
 msgid ""
 "DCP-o-matic had to set your container to 1920x1080 as it's the only one that "
 "can be used with MPEG2 encoding."
@@ -860,13 +860,13 @@ msgstr ""
 "DCP-o-matic必须将您的容器设置为1920x1080，因为它是唯一可以用于MPEG2编码的容"
 "器。"
 
-#: src/lib/film.cc:1910
+#: src/lib/film.cc:1909
 msgid ""
 "DCP-o-matic had to set your film to 2D as 3D is not yet supported with MPEG2 "
 "encoding."
 msgstr "DCP-o-matic必须将您的电影设置为2D，因为MPEG2编码尚不支持3D。"
 
-#: src/lib/film.cc:1914
+#: src/lib/film.cc:1913
 msgid ""
 "DCP-o-matic set your container to DCI Flat as it was previously 1920x1080 "
 "and that is not a standard ratio with JPEG2000 encoding."
@@ -966,7 +966,7 @@ msgstr "通过邮件发送报告"
 msgid "Email problem report for {}"
 msgstr "通过邮件发送报告给 {}"
 
-#: src/lib/dcp_film_encoder.cc:114 src/lib/ffmpeg_film_encoder.cc:138
+#: src/lib/dcp_film_encoder.cc:111 src/lib/ffmpeg_film_encoder.cc:138
 msgid "Encoding"
 msgstr "编码中"
 
@@ -1170,7 +1170,7 @@ msgstr ""
 "一般来说，现在建议制作SMPTE DCP，除非您有特殊的理由使用Interop。建议在“DCP”选"
 "项卡中将DCP设置为使用SMPTE标准。"
 
-#: src/lib/hints.cc:653
+#: src/lib/hints.cc:654
 msgid ""
 "It is advisable to put your first subtitle at least 4 seconds after the "
 "start of the DCP to make sure it is seen."
@@ -1514,7 +1514,7 @@ msgstr "SMPTE 2085, Y'D'zD'x"
 msgid "SMPTE 240M"
 msgstr "SMPTE 240M"
 
-#: src/lib/hints.cc:718
+#: src/lib/hints.cc:719
 msgid ""
 "SMPTE DCPs with the type FTR (feature) should have markers for the first "
 "frame of end credits (FFEC) and the first frame of moving credits (FFMC).  "
@@ -1627,14 +1627,21 @@ msgstr ""
 "由于 DCP-o-matic 中的一个漏洞修复，某些文件必须重新检查。您可能需要检查它们的"
 "设置。"
 
-#: src/lib/hints.cc:634
+#: src/lib/hints.cc:896
+msgid ""
+"Some of the reels in your DCP have Atmos and some do not.  Some cinema sound "
+"processors will not play the Atmos (and will fall back to the normal sound) "
+"when a reel is missing it.  If possible, make sure that every reel has Atmos."
+msgstr ""
+
+#: src/lib/hints.cc:635
 #, c++-format
 msgid ""
 "Some of your closed captions span more than {} lines, so they will be "
 "truncated."
 msgstr "您的某些隐藏字幕跨度超过{}行，因此它将被截断，可能显示不完整。"
 
-#: src/lib/hints.cc:796
+#: src/lib/hints.cc:797
 msgid ""
 "Some of your content has audio but you have not set the audio language.  It "
 "is advisable to set the audio language in the \"DCP\" tab unless your audio "
@@ -1643,7 +1650,7 @@ msgstr ""
 "您的某些内容有音频，但您尚未设置音频语言。建议在“DCP”选项卡设置音频语言，除非"
 "您的音频没有说话部分。"
 
-#: src/lib/hints.cc:867
+#: src/lib/hints.cc:868
 msgid ""
 "Some of your content is encrypted, and some not.  Though some distributors "
 "(e.g. Netflix) require subtitles not to be encrypted (even if picture and "
@@ -1667,7 +1674,7 @@ msgstr "一些内容需要KDM密钥"
 msgid "Some of your content needs an OV"
 msgstr "一些内容需要OV"
 
-#: src/lib/hints.cc:850
+#: src/lib/hints.cc:851
 #, c++-format
 msgid ""
 "Some of your video content contains an alpha channel, and {} cannot be "
@@ -1734,7 +1741,7 @@ msgstr "证书签名无效"
 msgid "The certificate chain for signing is invalid ({})"
 msgstr "证书签名无效({})"
 
-#: src/lib/hints.cc:813
+#: src/lib/hints.cc:814
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs contains a "
@@ -1747,7 +1754,7 @@ msgstr ""
 "议通过单击“首选项”的“密钥”页面中的“重新制作证书和密钥…”按钮来重新创建签名证书"
 "链。"
 
-#: src/lib/hints.cc:821
+#: src/lib/hints.cc:822
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs has a validity "
@@ -1875,14 +1882,14 @@ msgstr ""
 "这是一个KDM密钥文件。KDM密钥文件可以通过在你的DCP包上右键，点击“添加KDM文件”"
 "添加到DCP中。"
 
-#: src/lib/film.cc:563
+#: src/lib/film.cc:562
 #, c++-format
 msgid ""
 "This film was created with a newer version of {}, and it cannot be loaded "
 "into this version.  Sorry!"
 msgstr "这一工程文件是使用新版 {} 创建的，无法被这一版本的软件加载。抱歉！"
 
-#: src/lib/film.cc:544
+#: src/lib/film.cc:543
 #, c++-format
 msgid ""
 "This film was created with an older version of {}, and unfortunately it "
@@ -2078,13 +2085,13 @@ msgstr ""
 "你用的是 {} 双声道转5.1环绕声的上混音器。这是实验性的功能，可能导致音频质量变"
 "差。如果你继续，你应该在影院试听完成的DCP声音以确认。"
 
-#: src/lib/film.cc:1839
+#: src/lib/film.cc:1838
 msgid ""
 "You have more than one piece of Atmos content, and they do not have the same "
 "frame rate.  You must remove some Atmos content."
 msgstr "您有多个全景声内容片段，而它们的帧率不同。您必须删除一些全景声内容。"
 
-#: src/lib/hints.cc:641
+#: src/lib/hints.cc:642
 msgid ""
 "You have overlapping closed captions, which are not allowed in Interop "
 "DCPs.  Change your DCP standard to SMPTE."
@@ -2124,7 +2131,7 @@ msgstr ""
 "您的DCP的音轨少于6个，某些放映设备可能不支持。但是如果您的内容没有这么多的音"
 "轨，您可以设置成6个音轨， {} 将用空白音轨补齐。"
 
-#: src/lib/hints.cc:839
+#: src/lib/hints.cc:840
 #, c++-format
 msgid ""
 "Your DCP has {} audio channels, rather than 8 or 16.  This may cause some "
@@ -2205,12 +2212,12 @@ msgstr "复制 {} 中"
 msgid "could not find stream information"
 msgstr "找不到流信息"
 
-#: src/lib/reel_writer.cc:402
+#: src/lib/reel_writer.cc:410
 #, c++-format
 msgid "could not move atmos asset into the DCP ({})"
 msgstr "无法将 Atmos asset移动到 DCP ({})"
 
-#: src/lib/reel_writer.cc:385
+#: src/lib/reel_writer.cc:393
 #, c++-format
 msgid "could not move audio asset into the DCP ({})"
 msgstr "无法将音频asset移动到 DCP ({})"
@@ -2438,7 +2445,7 @@ msgid ""
 "unexpected format."
 msgstr "{} 无法打开文件{} ({})。文件不存在或格式无法识别。"
 
-#: src/lib/film.cc:1880
+#: src/lib/film.cc:1879
 #, c++-format
 msgid ""
 "{} had to change your settings for referring to DCPs as OV.  Please review "
@@ -2446,21 +2453,21 @@ msgid ""
 msgstr ""
 "{}必须更改您DCP的设置为OV。请重新检查设置确认设置内容是否为您的期望值。"
 
-#: src/lib/film.cc:1842
+#: src/lib/film.cc:1841
 #, c++-format
 msgid ""
 "{} had to change your settings so that the film's frame rate is the same as "
 "that of your Atmos content."
 msgstr "{}必须更改您DCP的设置，使影片的帧率与 Atmos 内容一致。"
 
-#: src/lib/film.cc:1893
+#: src/lib/film.cc:1892
 #, c++-format
 msgid ""
 "{} had to remove one of your custom reel boundaries as it no longer lies "
 "within the film."
 msgstr "{} 必须删除一个自定义卷轴边界，因为它不再位于影片内。"
 
-#: src/lib/film.cc:1891
+#: src/lib/film.cc:1890
 #, c++-format
 msgid ""
 "{} had to remove some of your custom reel boundaries as they no longer lie "

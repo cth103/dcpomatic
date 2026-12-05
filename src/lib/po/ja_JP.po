@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-11 01:23+0100\n"
+"POT-Creation-Date: 2026-12-04 10:28+0100\n"
 "PO-Revision-Date: 2026-06-05 20:21+0900\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -298,7 +298,7 @@ msgstr "音声解析中"
 msgid "Analysing subtitles"
 msgstr "字幕解析中"
 
-#: src/lib/hints.cc:780
+#: src/lib/hints.cc:781
 msgid ""
 "At least one DCP track of closed caption content has no language, so the "
 "closed caption file in your DCP will have no language.  Set a language for "
@@ -311,22 +311,22 @@ msgid ""
 "At least one marker comes after the end of the project and will be ignored."
 msgstr "最低1つのマーカーがプロジェクトの終了後に出現しますが、無視されます。"
 
-#: src/lib/hints.cc:530
+#: src/lib/hints.cc:531
 msgid "At least one of your closed caption files is larger than "
 msgstr "最低1つの「クローズドキャプション」ファイルが次のサイズより大きいです"
 
-#: src/lib/hints.cc:524
+#: src/lib/hints.cc:525
 #, fuzzy
 msgid "At least one of your closed caption files' XML part is larger than "
 msgstr ""
 "最低１つの「クローズドキャプション」ファイルのXML部分が次のサイズより大きいで"
 "す"
 
-#: src/lib/hints.cc:536
+#: src/lib/hints.cc:537
 msgid "At least one of your subtitle files is larger than "
 msgstr "最低1つの字幕はサイズが大きいです"
 
-#: src/lib/hints.cc:494
+#: src/lib/hints.cc:495
 msgid ""
 "At least one of your subtitle lines has more than 52 characters.  It is "
 "recommended to make each line 52 characters at most in length."
@@ -334,7 +334,7 @@ msgstr ""
 "最低1つの字幕は1行が52文字を超えています。各行の長さは52文字以下にすることを"
 "お勧めします。"
 
-#: src/lib/hints.cc:496
+#: src/lib/hints.cc:497
 msgid ""
 "At least one of your subtitle lines has more than 79 characters.  You should "
 "make each line 79 characters at most in length."
@@ -342,13 +342,13 @@ msgstr ""
 "最低1つの字幕は1行が79文字を超えています。各行の長さを79文字以下にしてくださ"
 "い。"
 
-#: src/lib/hints.cc:693
+#: src/lib/hints.cc:694
 msgid ""
 "At least one of your subtitles has more than 3 lines.  It is advisable to "
 "use no more than 3 lines."
 msgstr "最低1つの字幕は3行を超えています。3行以内に収めることをお勧めします。"
 
-#: src/lib/hints.cc:660
+#: src/lib/hints.cc:661
 msgid ""
 "At least one of your subtitles lasts less than 15 frames.  It is advisable "
 "to make each subtitle at least 15 frames long."
@@ -356,7 +356,7 @@ msgstr ""
 "最低1つの字幕は15フレーム未満です。各字幕は最低15フレーム以上にすることをお勧"
 "めします。"
 
-#: src/lib/hints.cc:665
+#: src/lib/hints.cc:666
 msgid ""
 "At least one of your subtitles starts less than 2 frames after the previous "
 "one.  It is advisable to make the gap between subtitles at least 2 frames."
@@ -364,14 +364,14 @@ msgstr ""
 "最低1つの字幕は少なくとも前の字幕から2フレーム以内に始まります。字幕の間隔を2"
 "フレーム以上あけることをお勧めします。"
 
-#: src/lib/hints.cc:776
+#: src/lib/hints.cc:777
 msgid ""
 "At least one piece of closed caption content has no DCP track, so the closed "
 "caption file in your DCP will have no language.  Choose or create a DCP "
 "track for each piece of closed caption content."
 msgstr ""
 
-#: src/lib/hints.cc:736
+#: src/lib/hints.cc:737
 msgid ""
 "At least one piece of subtitle content has no specified language.  It is "
 "advisable to set the language for each piece of subtitle content in the "
@@ -484,7 +484,7 @@ msgstr "スラッシュを含めることはできません"
 msgid "Cannot handle pixel format {} during {}"
 msgstr "{} 中にピクセル形式 {} を処理できません"
 
-#: src/lib/film.cc:1994
+#: src/lib/film.cc:1993
 msgid "Cannot make a KDM as this project is not encrypted."
 msgstr "このプロジェクトは暗号化されていない為、KDM を作成できません。"
 
@@ -512,7 +512,7 @@ msgstr "新しい設定を確認してからもう一度お試しください。
 msgid "Checking content"
 msgstr "コンテンツの検証"
 
-#: src/lib/reel_writer.cc:252
+#: src/lib/reel_writer.cc:260
 #, fuzzy
 msgid "Checking existing image data"
 msgstr "既存の画像データの確認"
@@ -571,7 +571,7 @@ msgstr "カラースペース"
 msgid "Combine DCPs"
 msgstr "複数のDCPを結合"
 
-#: src/lib/writer.cc:523
+#: src/lib/writer.cc:531
 msgid "Computing digests"
 msgstr "処理進捗"
 
@@ -744,7 +744,7 @@ msgstr "DCPのコピー"
 msgid "Copying DCPs to {}"
 msgstr "DCPを{}にコピーしています"
 
-#: src/lib/reel_writer.cc:188
+#: src/lib/reel_writer.cc:196
 msgid "Copying existing asset"
 msgstr "既存のassetをコピーする"
 
@@ -770,7 +770,7 @@ msgstr "リモート ディレクトリ {} ({}) を作成できませんでし�
 msgid "Could not decode JPEG2000 file {} ({})"
 msgstr "JPEG2000 ファイル {} ({}) をデコードできませんでした"
 
-#: src/lib/ffmpeg_image_proxy.cc:163
+#: src/lib/ffmpeg_image_proxy.cc:169
 #, fuzzy, c++-format
 msgid "Could not decode image ({})"
 msgstr "画像をデコードできませんでした ({})"
@@ -855,11 +855,11 @@ msgstr "DCI Flat"
 msgid "DCI Scope"
 msgstr "DCI Scope"
 
-#: src/lib/film.cc:2102
+#: src/lib/film.cc:2101
 msgid "DCP"
 msgstr "DCP"
 
-#: src/lib/film.cc:2099
+#: src/lib/film.cc:2098
 #, c++-format
 msgid "DCP (via {})"
 msgstr "DCP （{}経由）"
@@ -888,7 +888,7 @@ msgstr ""
 msgid "DCP will use every other frame of the content.\n"
 msgstr "DCP はコンテンツのフレームを 1 つおきに使用します。\n"
 
-#: src/lib/film.cc:1906
+#: src/lib/film.cc:1905
 msgid ""
 "DCP-o-matic had to set your container to 1920x1080 as it's the only one that "
 "can be used with MPEG2 encoding."
@@ -896,7 +896,7 @@ msgstr ""
 "DCP-o-matic では MPEG2 エンコーディングに使用できるのは 1920x1080 のみです。"
 "その為アスペクト比と解像度を 1920x1080 に変更しましした。"
 
-#: src/lib/film.cc:1910
+#: src/lib/film.cc:1909
 #, fuzzy
 msgid ""
 "DCP-o-matic had to set your film to 2D as 3D is not yet supported with MPEG2 "
@@ -905,7 +905,7 @@ msgstr ""
 "DCP-o-matic では、MPEG2 エンコーディングではまだ 3D がサポートされていないた"
 "め、プロジェクトを 2D に設定する必要がありました。"
 
-#: src/lib/film.cc:1914
+#: src/lib/film.cc:1913
 msgid ""
 "DCP-o-matic set your container to DCI Flat as it was previously 1920x1080 "
 "and that is not a standard ratio with JPEG2000 encoding."
@@ -1007,7 +1007,7 @@ msgstr "問題レポートをEmailで報告"
 msgid "Email problem report for {}"
 msgstr "{} の問題レポートをメールで送信"
 
-#: src/lib/dcp_film_encoder.cc:114 src/lib/ffmpeg_film_encoder.cc:138
+#: src/lib/dcp_film_encoder.cc:111 src/lib/ffmpeg_film_encoder.cc:138
 msgid "Encoding"
 msgstr "エンコード進捗"
 
@@ -1215,7 +1215,7 @@ msgstr ""
 "勧めします。「DCP」タブで、SMPTE規格を使用するようにDCPを設定することをお勧め"
 "します。"
 
-#: src/lib/hints.cc:653
+#: src/lib/hints.cc:654
 msgid ""
 "It is advisable to put your first subtitle at least 4 seconds after the "
 "start of the DCP to make sure it is seen."
@@ -1577,7 +1577,7 @@ msgstr "SMPTE 2085, Y'D'zD'x"
 msgid "SMPTE 240M"
 msgstr "SMPTE 240M"
 
-#: src/lib/hints.cc:718
+#: src/lib/hints.cc:719
 msgid ""
 "SMPTE DCPs with the type FTR (feature) should have markers for the first "
 "frame of end credits (FFEC) and the first frame of moving credits (FFMC).  "
@@ -1694,14 +1694,21 @@ msgstr ""
 "DCP-o-maticのバグ修正により、一部のファイルの再調査が必要です。設定の確認が必"
 "要になる場合があります。"
 
-#: src/lib/hints.cc:634
+#: src/lib/hints.cc:896
+msgid ""
+"Some of the reels in your DCP have Atmos and some do not.  Some cinema sound "
+"processors will not play the Atmos (and will fall back to the normal sound) "
+"when a reel is missing it.  If possible, make sure that every reel has Atmos."
+msgstr ""
+
+#: src/lib/hints.cc:635
 #, c++-format
 msgid ""
 "Some of your closed captions span more than {} lines, so they will be "
 "truncated."
 msgstr "字幕の中には{}行を超えるものがある為、途中が途切れて表示されます。"
 
-#: src/lib/hints.cc:796
+#: src/lib/hints.cc:797
 msgid ""
 "Some of your content has audio but you have not set the audio language.  It "
 "is advisable to set the audio language in the \"DCP\" tab unless your audio "
@@ -1711,7 +1718,7 @@ msgstr ""
 "ナレーションが含まれていない場合を除き「DCP」タブで音声言語を設定することをお"
 "勧めします。"
 
-#: src/lib/hints.cc:867
+#: src/lib/hints.cc:868
 msgid ""
 "Some of your content is encrypted, and some not.  Though some distributors "
 "(e.g. Netflix) require subtitles not to be encrypted (even if picture and "
@@ -1737,7 +1744,7 @@ msgstr "コンテンツの一部にはKDMが必要です"
 msgid "Some of your content needs an OV"
 msgstr "コンテンツの一部にはOVが必要です"
 
-#: src/lib/hints.cc:850
+#: src/lib/hints.cc:851
 #, c++-format
 msgid ""
 "Some of your video content contains an alpha channel, and {} cannot be "
@@ -1805,7 +1812,7 @@ msgstr "署名用の証明書チェーンが無効です"
 msgid "The certificate chain for signing is invalid ({})"
 msgstr "署名用の証明書チェーンが無効です ({})"
 
-#: src/lib/hints.cc:813
+#: src/lib/hints.cc:814
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs contains a "
@@ -1819,7 +1826,7 @@ msgstr ""
 "「秘密鍵」ページで「証明書と秘密鍵を再作成する」ボタンをクリックして、署名証"
 "明書チェーンを再作成することをお勧めします。"
 
-#: src/lib/hints.cc:821
+#: src/lib/hints.cc:822
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs has a validity "
@@ -1960,7 +1967,7 @@ msgstr ""
 "このファイルはKDMです。KDMをDCPコンテンツに追加するにはコンテンツを右クリック"
 "して「KDMを追加」を選択してください。"
 
-#: src/lib/film.cc:563
+#: src/lib/film.cc:562
 #, c++-format
 msgid ""
 "This film was created with a newer version of {}, and it cannot be loaded "
@@ -1969,7 +1976,7 @@ msgstr ""
 "この動画は{}の新しいバージョンで作成された為、このバージョンでは読み込むこと"
 "ができません。"
 
-#: src/lib/film.cc:544
+#: src/lib/film.cc:543
 #, c++-format
 msgid ""
 "This film was created with an older version of {}, and unfortunately it "
@@ -2175,7 +2182,7 @@ msgstr ""
 "的な機能であり音質が低下する可能性があります。続行する場合、生成されたDCPを映"
 "画館で試聴して音質が良好であることを確認してください。"
 
-#: src/lib/film.cc:1839
+#: src/lib/film.cc:1838
 #, fuzzy
 msgid ""
 "You have more than one piece of Atmos content, and they do not have the same "
@@ -2184,7 +2191,7 @@ msgstr ""
 "Atmosコンテンツが複数存在し、それらのフレームレートが異なっています。Atmosコ"
 "ンテンツの一部を削除する必要があります。"
 
-#: src/lib/hints.cc:641
+#: src/lib/hints.cc:642
 msgid ""
 "You have overlapping closed captions, which are not allowed in Interop "
 "DCPs.  Change your DCP standard to SMPTE."
@@ -2225,7 +2232,7 @@ msgstr ""
 "があります。DCP音声を6チャンネルに設定することをおすすめします。コンテンツの"
 "音声チャンネル数は6未満でも問題ありませんが{}は余分な部分を無音で埋めます。"
 
-#: src/lib/hints.cc:839
+#: src/lib/hints.cc:840
 #, c++-format
 msgid ""
 "Your DCP has {} audio channels, rather than 8 or 16.  This may cause some "
@@ -2317,12 +2324,12 @@ msgstr ""
 msgid "could not find stream information"
 msgstr "ストリーム情報が見つかりませんでした"
 
-#: src/lib/reel_writer.cc:402
+#: src/lib/reel_writer.cc:410
 #, fuzzy, c++-format
 msgid "could not move atmos asset into the DCP ({})"
 msgstr "atmosアセットをDCPに移動できませんでした （{}）"
 
-#: src/lib/reel_writer.cc:385
+#: src/lib/reel_writer.cc:393
 #, c++-format
 msgid "could not move audio asset into the DCP ({})"
 msgstr "音声AssetをDCPに移動できませんでした（{}）"
@@ -2562,7 +2569,7 @@ msgstr ""
 "{} はファイル {} ({}) を開けませんでした。ファイルが存在しないか、予期しない"
 "形式の可能性があります。"
 
-#: src/lib/film.cc:1880
+#: src/lib/film.cc:1879
 #, c++-format
 msgid ""
 "{} had to change your settings for referring to DCPs as OV.  Please review "
@@ -2571,7 +2578,7 @@ msgstr ""
 "{}はDCPをOVとして参照するために設定を変更する必要がありました。設定を確認し、"
 "正しいことを確認してください。"
 
-#: src/lib/film.cc:1842
+#: src/lib/film.cc:1841
 #, fuzzy, c++-format
 msgid ""
 "{} had to change your settings so that the film's frame rate is the same as "
@@ -2580,7 +2587,7 @@ msgstr ""
 "{} は、映画のフレームレートが Atmos コンテンツのフレームレートと同じになるよ"
 "うに設定を変更する必要がありました。"
 
-#: src/lib/film.cc:1893
+#: src/lib/film.cc:1892
 #, fuzzy, c++-format
 msgid ""
 "{} had to remove one of your custom reel boundaries as it no longer lies "
@@ -2589,7 +2596,7 @@ msgstr ""
 "{} は、カスタム リール境界の 1 つがフィルム内に収まらなくなったため、削除する"
 "必要がありました。"
 
-#: src/lib/film.cc:1891
+#: src/lib/film.cc:1890
 #, fuzzy, c++-format
 msgid ""
 "{} had to remove some of your custom reel boundaries as they no longer lie "

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-11 01:23+0100\n"
+"POT-Creation-Date: 2026-12-04 10:28+0100\n"
 "PO-Revision-Date: 2026-03-06 17:22+0900\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -296,7 +296,7 @@ msgstr "오디오 분석"
 msgid "Analysing subtitles"
 msgstr "자막 분석"
 
-#: src/lib/hints.cc:780
+#: src/lib/hints.cc:781
 msgid ""
 "At least one DCP track of closed caption content has no language, so the "
 "closed caption file in your DCP will have no language.  Set a language for "
@@ -308,19 +308,19 @@ msgid ""
 "At least one marker comes after the end of the project and will be ignored."
 msgstr "최소 하나의 마커가 프로젝트 종료 지점 이후에 위치하여 무시됩니다."
 
-#: src/lib/hints.cc:530
+#: src/lib/hints.cc:531
 msgid "At least one of your closed caption files is larger than "
 msgstr "폐쇄 자막 파일 중 적어도 하나가 다음보다 큽니다: "
 
-#: src/lib/hints.cc:524
+#: src/lib/hints.cc:525
 msgid "At least one of your closed caption files' XML part is larger than "
 msgstr "폐쇄 자막 파일의 XML 부분 중 적어도 하나가 다음보다 큽니다: "
 
-#: src/lib/hints.cc:536
+#: src/lib/hints.cc:537
 msgid "At least one of your subtitle files is larger than "
 msgstr "자막 파일 중 적어도 하나가 다음보다 큽니다: "
 
-#: src/lib/hints.cc:494
+#: src/lib/hints.cc:495
 #, fuzzy
 msgid ""
 "At least one of your subtitle lines has more than 52 characters.  It is "
@@ -329,7 +329,7 @@ msgstr ""
 "자막 중 한 줄에 52자 이상이 포함되어 있습니다. 각 줄을 최대 52자 이내로 구성"
 "하는 것을 권장합니다."
 
-#: src/lib/hints.cc:496
+#: src/lib/hints.cc:497
 #, fuzzy
 msgid ""
 "At least one of your subtitle lines has more than 79 characters.  You should "
@@ -338,7 +338,7 @@ msgstr ""
 "자막 중 한 줄에 79자 이상이 포함되어 있습니다. 각 줄을 최대 79자 이내로 구성"
 "해야 합니다."
 
-#: src/lib/hints.cc:693
+#: src/lib/hints.cc:694
 msgid ""
 "At least one of your subtitles has more than 3 lines.  It is advisable to "
 "use no more than 3 lines."
@@ -346,7 +346,7 @@ msgstr ""
 "자막 중 3줄을 초과하는 것이 있습니다. 자막은 3줄 이내로 유지하는 것이 좋습니"
 "다."
 
-#: src/lib/hints.cc:660
+#: src/lib/hints.cc:661
 msgid ""
 "At least one of your subtitles lasts less than 15 frames.  It is advisable "
 "to make each subtitle at least 15 frames long."
@@ -354,7 +354,7 @@ msgstr ""
 "하나 이상의 자막이 15프레임보다 짧게 표시됩니다. 각 자막은 최소 15프레임 이"
 "상 유지되도록 설정하는 것이 좋습니다."
 
-#: src/lib/hints.cc:665
+#: src/lib/hints.cc:666
 msgid ""
 "At least one of your subtitles starts less than 2 frames after the previous "
 "one.  It is advisable to make the gap between subtitles at least 2 frames."
@@ -362,14 +362,14 @@ msgstr ""
 "하나 이상의 자막이 이전 자막 종료 후 2프레임 미만 간격으로 시작됩니다. 자막 "
 "사이의 간격은 최소 2프레임 이상으로 설정하는 것이 좋습니다."
 
-#: src/lib/hints.cc:776
+#: src/lib/hints.cc:777
 msgid ""
 "At least one piece of closed caption content has no DCP track, so the closed "
 "caption file in your DCP will have no language.  Choose or create a DCP "
 "track for each piece of closed caption content."
 msgstr ""
 
-#: src/lib/hints.cc:736
+#: src/lib/hints.cc:737
 #, fuzzy
 msgid ""
 "At least one piece of subtitle content has no specified language.  It is "
@@ -484,7 +484,7 @@ msgstr "슬래시(/)를 포함할 수 없습니다"
 msgid "Cannot handle pixel format {} during {}"
 msgstr "{} 동안 픽셀 포맷 {}을 처리할 수 없습니다"
 
-#: src/lib/film.cc:1994
+#: src/lib/film.cc:1993
 msgid "Cannot make a KDM as this project is not encrypted."
 msgstr "프로젝트가 암호화되어 있지 않아 KDM을 만들 수 없습니다."
 
@@ -513,7 +513,7 @@ msgstr "새 설정을 확인한 후 다시 시도하십시오."
 msgid "Checking content"
 msgstr "콘텐츠 확인"
 
-#: src/lib/reel_writer.cc:252
+#: src/lib/reel_writer.cc:260
 msgid "Checking existing image data"
 msgstr "기존 이미지 데이터 확인"
 
@@ -569,7 +569,7 @@ msgstr "컬러스페이스"
 msgid "Combine DCPs"
 msgstr "DCP 결합"
 
-#: src/lib/writer.cc:523
+#: src/lib/writer.cc:531
 msgid "Computing digests"
 msgstr "다이제스트 생성 중"
 
@@ -728,7 +728,7 @@ msgstr "DCP 복사"
 msgid "Copying DCPs to {}"
 msgstr "DCP를 {}로 복사"
 
-#: src/lib/reel_writer.cc:188
+#: src/lib/reel_writer.cc:196
 msgid "Copying existing asset"
 msgstr "기존 에셋 복사"
 
@@ -756,7 +756,7 @@ msgstr "원격 디렉토리 {}를 생성할 수 없습니다 ({})"
 msgid "Could not decode JPEG2000 file {} ({})"
 msgstr "JPEG2000 파일 {}을 디코딩할 수 없습니다 ({})"
 
-#: src/lib/ffmpeg_image_proxy.cc:163
+#: src/lib/ffmpeg_image_proxy.cc:169
 #, c++-format
 msgid "Could not decode image ({})"
 msgstr "이미지를 디코딩할 수 없습니다 ({})"
@@ -841,11 +841,11 @@ msgstr "DCI 플랫"
 msgid "DCI Scope"
 msgstr "DCI 스코프"
 
-#: src/lib/film.cc:2102
+#: src/lib/film.cc:2101
 msgid "DCP"
 msgstr "DCP"
 
-#: src/lib/film.cc:2099
+#: src/lib/film.cc:2098
 #, c++-format
 msgid "DCP (via {})"
 msgstr "DCP ({} 경유)"
@@ -872,7 +872,7 @@ msgstr "DCP가 콘텐츠 속도의 %.1f%%로 재생됩니다.\n"
 msgid "DCP will use every other frame of the content.\n"
 msgstr "DCP에서 콘텐츠의 매 두 번째 프레임을 사용합니다.\n"
 
-#: src/lib/film.cc:1906
+#: src/lib/film.cc:1905
 #, fuzzy
 msgid ""
 "DCP-o-matic had to set your container to 1920x1080 as it's the only one that "
@@ -881,7 +881,7 @@ msgstr ""
 "DCP-o-matic에서 MPEG2 인코딩에 사용할 수 있는 유일한 규격인 1920x1080으로 컨"
 "테이너를 설정했습니다."
 
-#: src/lib/film.cc:1910
+#: src/lib/film.cc:1909
 msgid ""
 "DCP-o-matic had to set your film to 2D as 3D is not yet supported with MPEG2 "
 "encoding."
@@ -889,7 +889,7 @@ msgstr ""
 "MPEG2 인코딩은 아직 3D를 지원하지 않으므로 DCP-o-matic에서 프로젝트를 2D로 설"
 "정했습니다."
 
-#: src/lib/film.cc:1914
+#: src/lib/film.cc:1913
 msgid ""
 "DCP-o-matic set your container to DCI Flat as it was previously 1920x1080 "
 "and that is not a standard ratio with JPEG2000 encoding."
@@ -989,7 +989,7 @@ msgstr "문제 보고서 이메일 발송"
 msgid "Email problem report for {}"
 msgstr "{}에 문제 보고서 이메일 발송"
 
-#: src/lib/dcp_film_encoder.cc:114 src/lib/ffmpeg_film_encoder.cc:138
+#: src/lib/dcp_film_encoder.cc:111 src/lib/ffmpeg_film_encoder.cc:138
 msgid "Encoding"
 msgstr "인코딩"
 
@@ -1193,7 +1193,7 @@ msgstr ""
 "특별한 이유가 없다면 Interop 대신 SMPTE DCP를 제작하는 것이 권장됩니다.  "
 "\"DCP\" 탭에서 표준을 SMPTE로 설정하십시오."
 
-#: src/lib/hints.cc:653
+#: src/lib/hints.cc:654
 msgid ""
 "It is advisable to put your first subtitle at least 4 seconds after the "
 "start of the DCP to make sure it is seen."
@@ -1541,7 +1541,7 @@ msgstr "SMPTE 2085, Y'D'zD'x"
 msgid "SMPTE 240M"
 msgstr "SMPTE 240M"
 
-#: src/lib/hints.cc:718
+#: src/lib/hints.cc:719
 msgid ""
 "SMPTE DCPs with the type FTR (feature) should have markers for the first "
 "frame of end credits (FFEC) and the first frame of moving credits (FFMC).  "
@@ -1658,14 +1658,21 @@ msgstr ""
 "DCP-o-matic의 버그 수정으로 인해 일부 파일을 다시 분석해야 합니다. 파일 설정"
 "을 확인해 보십시오."
 
-#: src/lib/hints.cc:634
+#: src/lib/hints.cc:896
+msgid ""
+"Some of the reels in your DCP have Atmos and some do not.  Some cinema sound "
+"processors will not play the Atmos (and will fall back to the normal sound) "
+"when a reel is missing it.  If possible, make sure that every reel has Atmos."
+msgstr ""
+
+#: src/lib/hints.cc:635
 #, c++-format
 msgid ""
 "Some of your closed captions span more than {} lines, so they will be "
 "truncated."
 msgstr "폐쇄형 자막 중 일부가 {}줄을 초과하여 끝부분이 잘릴 수 있습니다."
 
-#: src/lib/hints.cc:796
+#: src/lib/hints.cc:797
 msgid ""
 "Some of your content has audio but you have not set the audio language.  It "
 "is advisable to set the audio language in the \"DCP\" tab unless your audio "
@@ -1674,7 +1681,7 @@ msgstr ""
 "오디오가 포함된 콘텐츠가 있으나 오디오 언어가 설정되지 않았습니다. 대사가 없"
 "는 경우가 아니라면 \"DCP\" 탭에서 오디오 언어를 설정하는 것이 좋습니다."
 
-#: src/lib/hints.cc:867
+#: src/lib/hints.cc:868
 msgid ""
 "Some of your content is encrypted, and some not.  Though some distributors "
 "(e.g. Netflix) require subtitles not to be encrypted (even if picture and "
@@ -1699,7 +1706,7 @@ msgstr "일부 콘텐츠에 KDM이 필요합니다"
 msgid "Some of your content needs an OV"
 msgstr "일부 콘텐츠에 OV가 필요합니다"
 
-#: src/lib/hints.cc:850
+#: src/lib/hints.cc:851
 #, c++-format
 msgid ""
 "Some of your video content contains an alpha channel, and {} cannot be "
@@ -1767,7 +1774,7 @@ msgstr "서명용 인증서 체인이 유효하지 않습니다"
 msgid "The certificate chain for signing is invalid ({})"
 msgstr "서명용 인증서 체인이 유효하지 않습니다 ({})"
 
-#: src/lib/hints.cc:813
+#: src/lib/hints.cc:814
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs contains a "
@@ -1781,7 +1788,7 @@ msgstr ""
 "서 및 키 다시 만들기...\" 버튼을 클릭하여 인증서 체인을 재생성하는 것을 권장"
 "합니다."
 
-#: src/lib/hints.cc:821
+#: src/lib/hints.cc:822
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs has a validity "
@@ -1918,7 +1925,7 @@ msgstr ""
 "이 파일은 KDM입니다. KDM은 DCP 콘텐츠를 우클릭한 후 \"KDM 추가\"를 선택하여 "
 "추가해야 합니다."
 
-#: src/lib/film.cc:563
+#: src/lib/film.cc:562
 #, c++-format
 msgid ""
 "This film was created with a newer version of {}, and it cannot be loaded "
@@ -1927,7 +1934,7 @@ msgstr ""
 "이 프로젝트는 더 최신 버전의 {}로 생성되어 현재 버전에서는 열 수 없습니다.  "
 "죄송합니다!"
 
-#: src/lib/film.cc:544
+#: src/lib/film.cc:543
 #, c++-format
 msgid ""
 "This film was created with an older version of {}, and unfortunately it "
@@ -2127,7 +2134,7 @@ msgstr ""
 "이 저하될 수 있습니다.  계속 진행하시려면 제작된 DCP를 극장에서 직접 청음하"
 "여 음질을 확인하십시오."
 
-#: src/lib/film.cc:1839
+#: src/lib/film.cc:1838
 msgid ""
 "You have more than one piece of Atmos content, and they do not have the same "
 "frame rate.  You must remove some Atmos content."
@@ -2135,7 +2142,7 @@ msgstr ""
 "프레임 레이트가 다른 여러 개의 Atmos 콘텐츠가 포함되어 있습니다.  일부 Atmos "
 "콘텐츠를 제거해야 합니다."
 
-#: src/lib/hints.cc:641
+#: src/lib/hints.cc:642
 msgid ""
 "You have overlapping closed captions, which are not allowed in Interop "
 "DCPs.  Change your DCP standard to SMPTE."
@@ -2176,7 +2183,7 @@ msgstr ""
 "채널로 설정하는 것이 좋습니다.  콘텐츠 채널이 적더라도 {}에서 나머지를 무음으"
 "로 채웁니다."
 
-#: src/lib/hints.cc:839
+#: src/lib/hints.cc:840
 #, c++-format
 msgid ""
 "Your DCP has {} audio channels, rather than 8 or 16.  This may cause some "
@@ -2261,12 +2268,12 @@ msgstr "{} 복사"
 msgid "could not find stream information"
 msgstr "스트림 정보를 찾을 수 없습니다"
 
-#: src/lib/reel_writer.cc:402
+#: src/lib/reel_writer.cc:410
 #, c++-format
 msgid "could not move atmos asset into the DCP ({})"
 msgstr "Atmos 에셋을 DCP로 이동할 수 없습니다 ({})"
 
-#: src/lib/reel_writer.cc:385
+#: src/lib/reel_writer.cc:393
 #, c++-format
 msgid "could not move audio asset into the DCP ({})"
 msgstr "오디오 에셋을 DCP로 이동할 수 없습니다 ({})"
@@ -2500,7 +2507,7 @@ msgstr ""
 "{}이(가) 파일 {}을 열 수 없습니다 ({}). 파일이 존재하지 않거나 지원하지 않는 "
 "포맷일 수 있습니다."
 
-#: src/lib/film.cc:1880
+#: src/lib/film.cc:1879
 #, c++-format
 msgid ""
 "{} had to change your settings for referring to DCPs as OV.  Please review "
@@ -2509,21 +2516,21 @@ msgstr ""
 "{}이(가) DCP를 OV(Original Version)로 참조하기 위한 설정을 변경했습니다. 설"
 "정 내용을 확인해 주십시오."
 
-#: src/lib/film.cc:1842
+#: src/lib/film.cc:1841
 #, c++-format
 msgid ""
 "{} had to change your settings so that the film's frame rate is the same as "
 "that of your Atmos content."
 msgstr "{}이(가) 영화의 프레임 레이트를 Atmos 콘텐츠와 동일하게 변경했습니다."
 
-#: src/lib/film.cc:1893
+#: src/lib/film.cc:1892
 #, c++-format
 msgid ""
 "{} had to remove one of your custom reel boundaries as it no longer lies "
 "within the film."
 msgstr "{}이(가) 영화 범위를 벗어난 사용자 지정 릴 경계 하나를 제거했습니다."
 
-#: src/lib/film.cc:1891
+#: src/lib/film.cc:1890
 #, c++-format
 msgid ""
 "{} had to remove some of your custom reel boundaries as they no longer lie "

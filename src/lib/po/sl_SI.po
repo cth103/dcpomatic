@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-11 01:23+0100\n"
+"POT-Creation-Date: 2026-12-04 10:28+0100\n"
 "PO-Revision-Date: 2026-10-04 14:26+0200\n"
 "Last-Translator: Martin Srebotnjak <miles@filmsi.net>\n"
 "Language-Team: \n"
@@ -301,7 +301,7 @@ msgstr "Analiziranje zvoka"
 msgid "Analysing subtitles"
 msgstr "Analiziranje podnapisov"
 
-#: src/lib/hints.cc:780
+#: src/lib/hints.cc:781
 msgid ""
 "At least one DCP track of closed caption content has no language, so the "
 "closed caption file in your DCP will have no language.  Set a language for "
@@ -313,19 +313,19 @@ msgid ""
 "At least one marker comes after the end of the project and will be ignored."
 msgstr "Vsaj ena oznaka sledi po koncu projekta in bo prezrta."
 
-#: src/lib/hints.cc:530
+#: src/lib/hints.cc:531
 msgid "At least one of your closed caption files is larger than "
 msgstr "Vsaj ena od datotek z zaprtimi napisi je večja od "
 
-#: src/lib/hints.cc:524
+#: src/lib/hints.cc:525
 msgid "At least one of your closed caption files' XML part is larger than "
 msgstr "Vsaj en del datotek XML zaprtih napisov je večji od "
 
-#: src/lib/hints.cc:536
+#: src/lib/hints.cc:537
 msgid "At least one of your subtitle files is larger than "
 msgstr "Vsaj ena od datotek podnapisov je večja od "
 
-#: src/lib/hints.cc:494
+#: src/lib/hints.cc:495
 msgid ""
 "At least one of your subtitle lines has more than 52 characters.  It is "
 "recommended to make each line 52 characters at most in length."
@@ -333,7 +333,7 @@ msgstr ""
 "Vsaj ena od vrstic podnapisov ima več kot 52 znakov.  Priporočljivo je, da "
 "ima vsaka vrstica največ 52 znakov."
 
-#: src/lib/hints.cc:496
+#: src/lib/hints.cc:497
 msgid ""
 "At least one of your subtitle lines has more than 79 characters.  You should "
 "make each line 79 characters at most in length."
@@ -341,7 +341,7 @@ msgstr ""
 "Vsaj ena od vrstic podnapisov ima več kot 79 znakov.  Priporočljivo je, da "
 "ima vsaka vrstica največ 79 znakov."
 
-#: src/lib/hints.cc:693
+#: src/lib/hints.cc:694
 msgid ""
 "At least one of your subtitles has more than 3 lines.  It is advisable to "
 "use no more than 3 lines."
@@ -349,7 +349,7 @@ msgstr ""
 "Vsaj eden od vaših podnapisov ima več kot 3 vrstice.  Priporočljivo je "
 "uporabiti največ 3 vrstice."
 
-#: src/lib/hints.cc:660
+#: src/lib/hints.cc:661
 msgid ""
 "At least one of your subtitles lasts less than 15 frames.  It is advisable "
 "to make each subtitle at least 15 frames long."
@@ -357,7 +357,7 @@ msgstr ""
 "Vsaj en vaš podnapis traja manj kot 15 sličic.  Priporočljivo je, da vsak "
 "podnapis dolg vsaj 15 sličic."
 
-#: src/lib/hints.cc:665
+#: src/lib/hints.cc:666
 msgid ""
 "At least one of your subtitles starts less than 2 frames after the previous "
 "one.  It is advisable to make the gap between subtitles at least 2 frames."
@@ -365,14 +365,14 @@ msgstr ""
 "Vsaj eden od vaših podnapisov se začne manj kot 2 sličici po prejšnjem.  "
 "Priporočljivo je, da je vrzel med podnapisi vsaj 2 sličici."
 
-#: src/lib/hints.cc:776
+#: src/lib/hints.cc:777
 msgid ""
 "At least one piece of closed caption content has no DCP track, so the closed "
 "caption file in your DCP will have no language.  Choose or create a DCP "
 "track for each piece of closed caption content."
 msgstr ""
 
-#: src/lib/hints.cc:736
+#: src/lib/hints.cc:737
 msgid ""
 "At least one piece of subtitle content has no specified language.  It is "
 "advisable to set the language for each piece of subtitle content in the "
@@ -487,7 +487,7 @@ msgstr "Ne sme vsebovati poševnic"
 msgid "Cannot handle pixel format {} during {}"
 msgstr "Formata slikovne točke {} ni mogoče procesirati med {}"
 
-#: src/lib/film.cc:1994
+#: src/lib/film.cc:1993
 msgid "Cannot make a KDM as this project is not encrypted."
 msgstr "KDM ni mogoče narediti, ker ta projekt ni šifriran."
 
@@ -516,7 +516,7 @@ msgstr "Preverite njihove nove nastavitve in poskusite znova."
 msgid "Checking content"
 msgstr "Preverjanje vsebine"
 
-#: src/lib/reel_writer.cc:252
+#: src/lib/reel_writer.cc:260
 msgid "Checking existing image data"
 msgstr "Preverjanje obstoječih slikovnih podatkov"
 
@@ -572,7 +572,7 @@ msgstr "Barvni prostor"
 msgid "Combine DCPs"
 msgstr "Združi DCP-je"
 
-#: src/lib/writer.cc:523
+#: src/lib/writer.cc:531
 msgid "Computing digests"
 msgstr "Računanje povzetkov"
 
@@ -750,7 +750,7 @@ msgstr "Kopiranje DCP-ja"
 msgid "Copying DCPs to {}"
 msgstr "Kopiranje DCP-jev v {}"
 
-#: src/lib/reel_writer.cc:188
+#: src/lib/reel_writer.cc:196
 msgid "Copying existing asset"
 msgstr "Kopiranje obstoječega sredstva"
 
@@ -776,7 +776,7 @@ msgstr "Oddaljene mape {} ({}) ni mogoče ustvariti"
 msgid "Could not decode JPEG2000 file {} ({})"
 msgstr "Datoteke JPEG2000 {} ({}) ni mogoče dekodirati"
 
-#: src/lib/ffmpeg_image_proxy.cc:163
+#: src/lib/ffmpeg_image_proxy.cc:169
 #, c++-format
 msgid "Could not decode image ({})"
 msgstr "Slike ni mogoče dekodirati ({})"
@@ -861,11 +861,11 @@ msgstr "DCI, ploski (flat)"
 msgid "DCI Scope"
 msgstr "DCI, ukrivljeni (scope)"
 
-#: src/lib/film.cc:2102
+#: src/lib/film.cc:2101
 msgid "DCP"
 msgstr "DCP"
 
-#: src/lib/film.cc:2099
+#: src/lib/film.cc:2098
 #, c++-format
 msgid "DCP (via {})"
 msgstr "DCP (prek {})"
@@ -892,7 +892,7 @@ msgstr "DCP bo predvajan pri %.1f%% hitrosti vsebine.\n"
 msgid "DCP will use every other frame of the content.\n"
 msgstr "DCP bo uporabil vsako drugo sličico vsebine.\n"
 
-#: src/lib/film.cc:1906
+#: src/lib/film.cc:1905
 msgid ""
 "DCP-o-matic had to set your container to 1920x1080 as it's the only one that "
 "can be used with MPEG2 encoding."
@@ -900,7 +900,7 @@ msgstr ""
 "DCP-o-matic je nastavil vaš vsebnik na 1920x1080, saj je edini, ki ga je "
 "dovoljeno uporabljati s kodiranjem MPEG2."
 
-#: src/lib/film.cc:1910
+#: src/lib/film.cc:1909
 msgid ""
 "DCP-o-matic had to set your film to 2D as 3D is not yet supported with MPEG2 "
 "encoding."
@@ -908,7 +908,7 @@ msgstr ""
 "DCP-o-matic je nastavil vaš film na 2D, saj 3D še ni podprt s kodiranjem "
 "MPEG2."
 
-#: src/lib/film.cc:1914
+#: src/lib/film.cc:1913
 msgid ""
 "DCP-o-matic set your container to DCI Flat as it was previously 1920x1080 "
 "and that is not a standard ratio with JPEG2000 encoding."
@@ -1008,7 +1008,7 @@ msgstr "Poročilo o težavah z e-pošto"
 msgid "Email problem report for {}"
 msgstr "Poročilo o težavah z e-pošto za {}"
 
-#: src/lib/dcp_film_encoder.cc:114 src/lib/ffmpeg_film_encoder.cc:138
+#: src/lib/dcp_film_encoder.cc:111 src/lib/ffmpeg_film_encoder.cc:138
 msgid "Encoding"
 msgstr "Kodiranje"
 
@@ -1214,7 +1214,7 @@ msgstr ""
 "poseben razlog za uporabo Interop.  Svetujemo, da vaš DCP uporablja standard "
 "SMPTE, kar določite na zavihku »DCP«."
 
-#: src/lib/hints.cc:653
+#: src/lib/hints.cc:654
 msgid ""
 "It is advisable to put your first subtitle at least 4 seconds after the "
 "start of the DCP to make sure it is seen."
@@ -1567,7 +1567,7 @@ msgstr "SMPTE 2085, Y'D'zD'x"
 msgid "SMPTE 240M"
 msgstr "SMPTE 240M"
 
-#: src/lib/hints.cc:718
+#: src/lib/hints.cc:719
 msgid ""
 "SMPTE DCPs with the type FTR (feature) should have markers for the first "
 "frame of end credits (FFEC) and the first frame of moving credits (FFMC).  "
@@ -1687,7 +1687,14 @@ msgstr ""
 "Nekatere datoteke morajo biti ponovno preučene zaradi popravka napake v DCP-"
 "o-maticu.  Zato boste morda morali preveriti njihove nastavitve."
 
-#: src/lib/hints.cc:634
+#: src/lib/hints.cc:896
+msgid ""
+"Some of the reels in your DCP have Atmos and some do not.  Some cinema sound "
+"processors will not play the Atmos (and will fall back to the normal sound) "
+"when a reel is missing it.  If possible, make sure that every reel has Atmos."
+msgstr ""
+
+#: src/lib/hints.cc:635
 #, c++-format
 msgid ""
 "Some of your closed captions span more than {} lines, so they will be "
@@ -1695,7 +1702,7 @@ msgid ""
 msgstr ""
 "Nekateri vaši zaprti napisi segajo presegajo {} vrstic, zato bodo odrezani."
 
-#: src/lib/hints.cc:796
+#: src/lib/hints.cc:797
 msgid ""
 "Some of your content has audio but you have not set the audio language.  It "
 "is advisable to set the audio language in the \"DCP\" tab unless your audio "
@@ -1705,7 +1712,7 @@ msgstr ""
 "Priporočljivo je nastaviti jezik zvočnega zapisa na zavihku »DCP«, razen če "
 "vaš zvočni zapis nima govorjenih delov."
 
-#: src/lib/hints.cc:867
+#: src/lib/hints.cc:868
 msgid ""
 "Some of your content is encrypted, and some not.  Though some distributors "
 "(e.g. Netflix) require subtitles not to be encrypted (even if picture and "
@@ -1731,7 +1738,7 @@ msgstr "Nekatere vaše vsebine potrebujejo KDM"
 msgid "Some of your content needs an OV"
 msgstr "Nekatere vaše vsebine potrebujejo OV"
 
-#: src/lib/hints.cc:850
+#: src/lib/hints.cc:851
 #, c++-format
 msgid ""
 "Some of your video content contains an alpha channel, and {} cannot be "
@@ -1799,7 +1806,7 @@ msgstr "Veriga potrdil za podpisovanje ni veljavna"
 msgid "The certificate chain for signing is invalid ({})"
 msgstr "Veriga potrdil za podpisovanje ni veljavna ({})"
 
-#: src/lib/hints.cc:813
+#: src/lib/hints.cc:814
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs contains a "
@@ -1814,7 +1821,7 @@ msgstr ""
 "podpisovanje s klikom gumba »Ponovno izdelaj potrdila in ključ …« na strani "
 "Ključi v Nastavitvah."
 
-#: src/lib/hints.cc:821
+#: src/lib/hints.cc:822
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs has a validity "
@@ -1956,7 +1963,7 @@ msgstr ""
 "Ta datoteka je KDM.  KDM-je je treba dodati vsebini DCP vsebini tako, da z "
 "desno tipko miške kliknete vsebino in izberete »Dodaj KDM«."
 
-#: src/lib/film.cc:563
+#: src/lib/film.cc:562
 #, c++-format
 msgid ""
 "This film was created with a newer version of {}, and it cannot be loaded "
@@ -1965,7 +1972,7 @@ msgstr ""
 "Ta film je nastal z novejšo različico {} in ga ni mogoče naložiti v to "
 "različico.  Oprostite!"
 
-#: src/lib/film.cc:544
+#: src/lib/film.cc:543
 #, c++-format
 msgid ""
 "This film was created with an older version of {}, and unfortunately it "
@@ -2168,7 +2175,7 @@ msgstr ""
 "nadaljujete, morate poslušati rezultat DCP v kinodvorani, da se prepričate, "
 "da je slišati dobro."
 
-#: src/lib/film.cc:1839
+#: src/lib/film.cc:1838
 msgid ""
 "You have more than one piece of Atmos content, and they do not have the same "
 "frame rate.  You must remove some Atmos content."
@@ -2176,7 +2183,7 @@ msgstr ""
 "Imate več kot en kos vsebine Atmos, in nimajo enake hitrosti sličic.  "
 "Odstraniti morate nekaj vsebine Atmos."
 
-#: src/lib/hints.cc:641
+#: src/lib/hints.cc:642
 msgid ""
 "You have overlapping closed captions, which are not allowed in Interop "
 "DCPs.  Change your DCP standard to SMPTE."
@@ -2218,7 +2225,7 @@ msgstr ""
 "pomembno, ali ima vaša vsebina manj kanalov, saj bo {} dodatne napolnil s "
 "tišino."
 
-#: src/lib/hints.cc:839
+#: src/lib/hints.cc:840
 #, c++-format
 msgid ""
 "Your DCP has {} audio channels, rather than 8 or 16.  This may cause some "
@@ -2306,12 +2313,12 @@ msgstr "kopiranje {}"
 msgid "could not find stream information"
 msgstr "podatkov o toku ni mogoče najti"
 
-#: src/lib/reel_writer.cc:402
+#: src/lib/reel_writer.cc:410
 #, c++-format
 msgid "could not move atmos asset into the DCP ({})"
 msgstr "sredstva atmos ni bilo mogoče premakniti v DCP ({})"
 
-#: src/lib/reel_writer.cc:385
+#: src/lib/reel_writer.cc:393
 #, c++-format
 msgid "could not move audio asset into the DCP ({})"
 msgstr "zvočnega sredstva ni bilo mogoče premakniti v DCP ({})"
@@ -2548,7 +2555,7 @@ msgstr ""
 "{} ne more odpreti datoteke {} ({}).  Morda ne obstaja ali pa je v "
 "nepričakovani obliki."
 
-#: src/lib/film.cc:1880
+#: src/lib/film.cc:1879
 #, c++-format
 msgid ""
 "{} had to change your settings for referring to DCPs as OV.  Please review "
@@ -2557,7 +2564,7 @@ msgstr ""
 "{} je moral spremeniti vaše nastavitve, da DCP lahko nosi oznako OV.  "
 "Preglejte te nastavitve, da se prepričate, da so skladne z vašimi željami."
 
-#: src/lib/film.cc:1842
+#: src/lib/film.cc:1841
 #, c++-format
 msgid ""
 "{} had to change your settings so that the film's frame rate is the same as "
@@ -2566,7 +2573,7 @@ msgstr ""
 "{} je moral spremeniti nastavitve, tako da je hitrost sličic filma enaka "
 "tisti vaše vsebine Atmos."
 
-#: src/lib/film.cc:1893
+#: src/lib/film.cc:1892
 #, c++-format
 msgid ""
 "{} had to remove one of your custom reel boundaries as it no longer lies "
@@ -2575,7 +2582,7 @@ msgstr ""
 "{} je moral odstraniti eno od vaših meja koluta po meri, saj se ne nahaja "
 "več znotraj filma."
 
-#: src/lib/film.cc:1891
+#: src/lib/film.cc:1890
 #, c++-format
 msgid ""
 "{} had to remove some of your custom reel boundaries as they no longer lie "

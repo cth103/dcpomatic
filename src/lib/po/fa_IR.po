@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-11 01:23+0100\n"
+"POT-Creation-Date: 2026-12-04 10:28+0100\n"
 "PO-Revision-Date: 2026-07-28 16:21+0330\n"
 "Last-Translator: Soleyman Rahmani Aghdam <Soleyman.rahmani@gmail.com>\n"
 "Language-Team: \n"
@@ -302,7 +302,7 @@ msgstr "در حال تحلیل صدا"
 msgid "Analysing subtitles"
 msgstr "در حال تحلیل زیرنویس ها"
 
-#: src/lib/hints.cc:780
+#: src/lib/hints.cc:781
 msgid ""
 "At least one DCP track of closed caption content has no language, so the "
 "closed caption file in your DCP will have no language.  Set a language for "
@@ -314,19 +314,19 @@ msgid ""
 "At least one marker comes after the end of the project and will be ignored."
 msgstr "حداقل یک نشانه در آخر پروژه قرار گرفته که از آن صرف نظر شد."
 
-#: src/lib/hints.cc:530
+#: src/lib/hints.cc:531
 msgid "At least one of your closed caption files is larger than "
 msgstr "حداقل یکی از فایلهای زیرنویس شما بزرگتر است از "
 
-#: src/lib/hints.cc:524
+#: src/lib/hints.cc:525
 msgid "At least one of your closed caption files' XML part is larger than "
 msgstr "حداقل یکی از قسمتهای XML فایلهای زیرنویس شما بزرگتر است از "
 
-#: src/lib/hints.cc:536
+#: src/lib/hints.cc:537
 msgid "At least one of your subtitle files is larger than "
 msgstr "حداقل یکی از فایلهای زیرنویس شما بزرگتر است از "
 
-#: src/lib/hints.cc:494
+#: src/lib/hints.cc:495
 msgid ""
 "At least one of your subtitle lines has more than 52 characters.  It is "
 "recommended to make each line 52 characters at most in length."
@@ -334,7 +334,7 @@ msgstr ""
 "حداقل یکی از خطهای زیرنویس شما بیشتر از 52 حرف دارد. توصیه میشود طول هر خط "
 "را حداکثر به 52 حرف تغییر دهید."
 
-#: src/lib/hints.cc:496
+#: src/lib/hints.cc:497
 msgid ""
 "At least one of your subtitle lines has more than 79 characters.  You should "
 "make each line 79 characters at most in length."
@@ -342,7 +342,7 @@ msgstr ""
 "حداقل یکی از خطهای زیرنویس شما بیش از 79 حرف دارد. شما باید طول هر خط را "
 "حداکثر به 79 حرف تغییر دهید."
 
-#: src/lib/hints.cc:693
+#: src/lib/hints.cc:694
 msgid ""
 "At least one of your subtitles has more than 3 lines.  It is advisable to "
 "use no more than 3 lines."
@@ -350,7 +350,7 @@ msgstr ""
 "حداقل یکی از زیرنویس های شما بیش از 3 خط دارد. توصیه میشود بیش از سه خط "
 "استفاده نکنید."
 
-#: src/lib/hints.cc:660
+#: src/lib/hints.cc:661
 msgid ""
 "At least one of your subtitles lasts less than 15 frames.  It is advisable "
 "to make each subtitle at least 15 frames long."
@@ -358,7 +358,7 @@ msgstr ""
 "حداقل یک زیرنویس وجود دارد که زمان آن کمتر از 15 فریم است. توصیه میشود زمان "
 "هر زیرنویس حداقل 15 فریم بر ثانیه باشد."
 
-#: src/lib/hints.cc:665
+#: src/lib/hints.cc:666
 msgid ""
 "At least one of your subtitles starts less than 2 frames after the previous "
 "one.  It is advisable to make the gap between subtitles at least 2 frames."
@@ -366,14 +366,14 @@ msgstr ""
 "حداقل یکی از زیرنویس های شما کمتر از 2 فریم بعد از زیرنویس قبلی شروع میشود. "
 "توصیه میشود زمان بین دو زیرنویس حداقل 2 فریم باشد."
 
-#: src/lib/hints.cc:776
+#: src/lib/hints.cc:777
 msgid ""
 "At least one piece of closed caption content has no DCP track, so the closed "
 "caption file in your DCP will have no language.  Choose or create a DCP "
 "track for each piece of closed caption content."
 msgstr ""
 
-#: src/lib/hints.cc:736
+#: src/lib/hints.cc:737
 msgid ""
 "At least one piece of subtitle content has no specified language.  It is "
 "advisable to set the language for each piece of subtitle content in the "
@@ -486,7 +486,7 @@ msgstr "نمیتواند شامل اسلش باشد"
 msgid "Cannot handle pixel format {} during {}"
 msgstr "نمیتوان فرمت پیکسل {} را همزمان با {} کار کرد"
 
-#: src/lib/film.cc:1994
+#: src/lib/film.cc:1993
 msgid "Cannot make a KDM as this project is not encrypted."
 msgstr "برای پروژه ای که رمزگذاری نشده است کلید ساخته نمیشود."
 
@@ -514,7 +514,7 @@ msgstr "تنظیمات جدید آنها را بررسی، سپس مجددا ت�
 msgid "Checking content"
 msgstr "در حال بررسی محتوا"
 
-#: src/lib/reel_writer.cc:252
+#: src/lib/reel_writer.cc:260
 msgid "Checking existing image data"
 msgstr "در حال بررسی داده های تصویر موجود"
 
@@ -570,7 +570,7 @@ msgstr "فضای رنگ"
 msgid "Combine DCPs"
 msgstr "ترکیب دی سی پی ها"
 
-#: src/lib/writer.cc:523
+#: src/lib/writer.cc:531
 msgid "Computing digests"
 msgstr "در حال محاسبه هشِ فایلها"
 
@@ -728,7 +728,7 @@ msgstr "در حال کپی دی سی پی"
 msgid "Copying DCPs to {}"
 msgstr "در حال کپی دی سی پی به {}"
 
-#: src/lib/reel_writer.cc:188
+#: src/lib/reel_writer.cc:196
 msgid "Copying existing asset"
 msgstr "در حال کپی محتوای موجود"
 
@@ -756,7 +756,7 @@ msgstr "دایرکتوری راه دور{} ایجاد نشد ({})"
 msgid "Could not decode JPEG2000 file {} ({})"
 msgstr "فایل JPEG2000 {} رمزگشایی نشد ({})"
 
-#: src/lib/ffmpeg_image_proxy.cc:163
+#: src/lib/ffmpeg_image_proxy.cc:169
 #, c++-format
 msgid "Could not decode image ({})"
 msgstr "تصویر رمزگشایی نشد ({})"
@@ -841,11 +841,11 @@ msgstr "دی سی آی تخت"
 msgid "DCI Scope"
 msgstr "دی سی آی اسکوپ"
 
-#: src/lib/film.cc:2102
+#: src/lib/film.cc:2101
 msgid "DCP"
 msgstr "دی سی پی"
 
-#: src/lib/film.cc:2099
+#: src/lib/film.cc:2098
 #, c++-format
 msgid "DCP (via {})"
 msgstr "دی سی پی ( از طریق {})"
@@ -872,7 +872,7 @@ msgstr "دی سی پی با  %.1f%% سرعت محتوا اجرا خواهد شد
 msgid "DCP will use every other frame of the content.\n"
 msgstr "دی سی پی از هر فریم دیگر محتوا استفاده میکند.\n"
 
-#: src/lib/film.cc:1906
+#: src/lib/film.cc:1905
 msgid ""
 "DCP-o-matic had to set your container to 1920x1080 as it's the only one that "
 "can be used with MPEG2 encoding."
@@ -880,7 +880,7 @@ msgstr ""
 "چهارچوب محتوای شما توسط DOMروی 1920x1080تنظیم شد زیرا تنها گزینه ای است که "
 "برای رمزگذاری MPEG2 میتواند مورد استفاده قرارگیرد."
 
-#: src/lib/film.cc:1910
+#: src/lib/film.cc:1909
 msgid ""
 "DCP-o-matic had to set your film to 2D as 3D is not yet supported with MPEG2 "
 "encoding."
@@ -888,7 +888,7 @@ msgstr ""
 "در حال حاضرسه بعدی توسط DOM برای رمزگذاری MPEG2 پشتیبانی نمیشود به همین دلیل "
 "فیلم شما روی دو بعدی تنظیم گردید."
 
-#: src/lib/film.cc:1914
+#: src/lib/film.cc:1913
 msgid ""
 "DCP-o-matic set your container to DCI Flat as it was previously 1920x1080 "
 "and that is not a standard ratio with JPEG2000 encoding."
@@ -988,7 +988,7 @@ msgstr "گزارش مشکل ایمیل"
 msgid "Email problem report for {}"
 msgstr "گزارش مشکل ایمیل برای {}"
 
-#: src/lib/dcp_film_encoder.cc:114 src/lib/ffmpeg_film_encoder.cc:138
+#: src/lib/dcp_film_encoder.cc:111 src/lib/ffmpeg_film_encoder.cc:138
 msgid "Encoding"
 msgstr "رمزگذاری"
 
@@ -1195,7 +1195,7 @@ msgstr ""
 "معینی برای استفاده از اینتروپ دارید.  توصیه میشود که در زبانه \"دی سی پی\" "
 "استاندارد اس ام پی تی ای را برای دی سی پی خودتان انتخاب کنید."
 
-#: src/lib/hints.cc:653
+#: src/lib/hints.cc:654
 msgid ""
 "It is advisable to put your first subtitle at least 4 seconds after the "
 "start of the DCP to make sure it is seen."
@@ -1549,7 +1549,7 @@ msgstr "SMPTE 2085, Y'D'zD'x"
 msgid "SMPTE 240M"
 msgstr "SMPTE 240M"
 
-#: src/lib/hints.cc:718
+#: src/lib/hints.cc:719
 msgid ""
 "SMPTE DCPs with the type FTR (feature) should have markers for the first "
 "frame of end credits (FFEC) and the first frame of moving credits (FFMC).  "
@@ -1664,7 +1664,14 @@ msgstr ""
 "برخی فایلها به دلیل ایراد رفع شده در دی سی پی اوماتیک باید مجدد بررسی شوند.  "
 "ممکن است نیاز باشد که شما تنظیمات آنها را مجدد بررسی کنید."
 
-#: src/lib/hints.cc:634
+#: src/lib/hints.cc:896
+msgid ""
+"Some of the reels in your DCP have Atmos and some do not.  Some cinema sound "
+"processors will not play the Atmos (and will fall back to the normal sound) "
+"when a reel is missing it.  If possible, make sure that every reel has Atmos."
+msgstr ""
+
+#: src/lib/hints.cc:635
 #, c++-format
 msgid ""
 "Some of your closed captions span more than {} lines, so they will be "
@@ -1672,7 +1679,7 @@ msgid ""
 msgstr ""
 "برخی از زیرنویس‌های شما بیش از {} خط را شامل می‌شوند، بنابراین کوتاه می‌شوند."
 
-#: src/lib/hints.cc:796
+#: src/lib/hints.cc:797
 msgid ""
 "Some of your content has audio but you have not set the audio language.  It "
 "is advisable to set the audio language in the \"DCP\" tab unless your audio "
@@ -1681,7 +1688,7 @@ msgstr ""
 "بخش از محتوای شما صدا دارد اما شما زبان آنرا تنظیم نکرده اید. توصیه میشود که "
 "زبان را در زبانه \"دی سی پی\" تنظیم کنید حتی اگرسکوت دارد."
 
-#: src/lib/hints.cc:867
+#: src/lib/hints.cc:868
 msgid ""
 "Some of your content is encrypted, and some not.  Though some distributors "
 "(e.g. Netflix) require subtitles not to be encrypted (even if picture and "
@@ -1706,7 +1713,7 @@ msgstr "بخشی از محتوای شما نیازمند کلید است"
 msgid "Some of your content needs an OV"
 msgstr "بخشی از محتوای شما نیازمند یک نسخه اصلی است"
 
-#: src/lib/hints.cc:850
+#: src/lib/hints.cc:851
 #, c++-format
 msgid ""
 "Some of your video content contains an alpha channel, and {} cannot be "
@@ -1774,7 +1781,7 @@ msgstr "زنجیره گواهینامه نامعتبر است"
 msgid "The certificate chain for signing is invalid ({})"
 msgstr "زنجیره گواهینامه نامعتبر است({})"
 
-#: src/lib/hints.cc:813
+#: src/lib/hints.cc:814
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs contains a "
@@ -1788,7 +1795,7 @@ msgstr ""
 "اجرا نشوند. توصیه میشود با مراجعه به اولویتها در زبانه کلید توسط \"ساخت مجدد "
 "گواهی نامه و کلید..\" مجدد زنجیره گواهی نامه را ایجاد کنید."
 
-#: src/lib/hints.cc:821
+#: src/lib/hints.cc:822
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs has a validity "
@@ -1926,7 +1933,7 @@ msgstr ""
 "این یک فایل کلید است. کلید را از طریق کلیک راست روی محتوا و انتخاب \"اضافه "
 "کردن کلید\" به دی سی پی اضافه کنید."
 
-#: src/lib/film.cc:563
+#: src/lib/film.cc:562
 #, c++-format
 msgid ""
 "This film was created with a newer version of {}, and it cannot be loaded "
@@ -1935,7 +1942,7 @@ msgstr ""
 "این فیلم با نسخه جدیدتر {} ساخته شده، و در این نسخه قابل فراخوانی نیست. "
 "متاسفم!"
 
-#: src/lib/film.cc:544
+#: src/lib/film.cc:543
 #, c++-format
 msgid ""
 "This film was created with an older version of {}, and unfortunately it "
@@ -2138,7 +2145,7 @@ msgstr ""
 "آزمایشی است و ممکن است کیفیت صدا را کاهش دهد. اگرادامه کار میدهید، باید به "
 "صدای خروجی دی سی پی آن در یک سینما گوش دهید تا از درستی آن مطمئن شوید."
 
-#: src/lib/film.cc:1839
+#: src/lib/film.cc:1838
 msgid ""
 "You have more than one piece of Atmos content, and they do not have the same "
 "frame rate.  You must remove some Atmos content."
@@ -2146,7 +2153,7 @@ msgstr ""
 "شما بیش از یک محتوای اتمز دارید که نرخ فریم مشابهی ندارند. باید برخی از آنها "
 "را حذف کنید."
 
-#: src/lib/hints.cc:641
+#: src/lib/hints.cc:642
 msgid ""
 "You have overlapping closed captions, which are not allowed in Interop "
 "DCPs.  Change your DCP standard to SMPTE."
@@ -2188,7 +2195,7 @@ msgstr ""
 "محتوای شما تعداد کانال کمتری دارد مساله ای نیست،{} کانالهای اضافه را با سکوت "
 "پر میکند."
 
-#: src/lib/hints.cc:839
+#: src/lib/hints.cc:840
 #, c++-format
 msgid ""
 "Your DCP has {} audio channels, rather than 8 or 16.  This may cause some "
@@ -2271,12 +2278,12 @@ msgstr "در حال کپی{}"
 msgid "could not find stream information"
 msgstr "اطلاعات رشته پیدا نشد"
 
-#: src/lib/reel_writer.cc:402
+#: src/lib/reel_writer.cc:410
 #, c++-format
 msgid "could not move atmos asset into the DCP ({})"
 msgstr "دالبی اتمز قابل انتقال به داخل دی س پی نیست({})"
 
-#: src/lib/reel_writer.cc:385
+#: src/lib/reel_writer.cc:393
 #, c++-format
 msgid "could not move audio asset into the DCP ({})"
 msgstr "صدا قابل انتقال به داخل دی س پی نیست({})"
@@ -2513,7 +2520,7 @@ msgstr ""
 "{} نمیتوان فایل {}({}) را باز کرد. ممکن است فایل یا وجود نداشته باشد و یا "
 "فرمت مناسب نداشته باشد."
 
-#: src/lib/film.cc:1880
+#: src/lib/film.cc:1879
 #, c++-format
 msgid ""
 "{} had to change your settings for referring to DCPs as OV.  Please review "
@@ -2523,7 +2530,7 @@ msgstr ""
 "تغییر دهد. لطفا آنها را بررسی کنید تا مطمئن شوید همان چیزی است که شما می "
 "خواهید."
 
-#: src/lib/film.cc:1842
+#: src/lib/film.cc:1841
 #, c++-format
 msgid ""
 "{} had to change your settings so that the film's frame rate is the same as "
@@ -2532,7 +2539,7 @@ msgstr ""
 "{} مجبور شد تنظیمات شما را تغییر دهد تا نرخ فریم فیلم برابر محتوای دالبی "
 "اتمز شما شود."
 
-#: src/lib/film.cc:1893
+#: src/lib/film.cc:1892
 #, c++-format
 msgid ""
 "{} had to remove one of your custom reel boundaries as it no longer lies "
@@ -2541,7 +2548,7 @@ msgstr ""
 "{} مجبور به حذف یکی از مرزهای تعیین شده شما برای ریل گردید به دلیل اینکه "
 "دیگر در داخل محدوده فیلم قرار نمی گرفت."
 
-#: src/lib/film.cc:1891
+#: src/lib/film.cc:1890
 #, c++-format
 msgid ""
 "{} had to remove some of your custom reel boundaries as they no longer lie "

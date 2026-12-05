@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-11 01:23+0100\n"
+"POT-Creation-Date: 2026-12-04 10:28+0100\n"
 "PO-Revision-Date: 2025-06-10 15:13+0200\n"
 "Last-Translator: Tomáš Begeni <begeni@razdva.cz>\n"
 "Language-Team: \n"
@@ -297,7 +297,7 @@ msgstr "Analýza zvuku"
 msgid "Analysing subtitles"
 msgstr "Analýza titulků"
 
-#: src/lib/hints.cc:780
+#: src/lib/hints.cc:781
 msgid ""
 "At least one DCP track of closed caption content has no language, so the "
 "closed caption file in your DCP will have no language.  Set a language for "
@@ -309,19 +309,19 @@ msgid ""
 "At least one marker comes after the end of the project and will be ignored."
 msgstr "Značka která přijde po konci projektu, bude ignorována."
 
-#: src/lib/hints.cc:530
+#: src/lib/hints.cc:531
 msgid "At least one of your closed caption files is larger than "
 msgstr "Jeden z vašich souborů skrytých titulků je větší než "
 
-#: src/lib/hints.cc:524
+#: src/lib/hints.cc:525
 msgid "At least one of your closed caption files' XML part is larger than "
 msgstr "Jeden z vašich XML souborů se skrytými titulky je větší než "
 
-#: src/lib/hints.cc:536
+#: src/lib/hints.cc:537
 msgid "At least one of your subtitle files is larger than "
 msgstr "Jeden z vašich souborů s titulky je větší než "
 
-#: src/lib/hints.cc:494
+#: src/lib/hints.cc:495
 msgid ""
 "At least one of your subtitle lines has more than 52 characters.  It is "
 "recommended to make each line 52 characters at most in length."
@@ -329,7 +329,7 @@ msgstr ""
 "Jeden z vašich řádků s titulky má více než 52 znaků. Doporučuje se, aby "
 "každý řádek měl maximálně 52 znaků."
 
-#: src/lib/hints.cc:496
+#: src/lib/hints.cc:497
 msgid ""
 "At least one of your subtitle lines has more than 79 characters.  You should "
 "make each line 79 characters at most in length."
@@ -337,7 +337,7 @@ msgstr ""
 "Jeden z vašich titulků má více než 79 znaků. Každý řádek by měl být dlouhý "
 "maximálně 79 znaků."
 
-#: src/lib/hints.cc:693
+#: src/lib/hints.cc:694
 msgid ""
 "At least one of your subtitles has more than 3 lines.  It is advisable to "
 "use no more than 3 lines."
@@ -345,7 +345,7 @@ msgstr ""
 "Jeden z vašich titulků má více než 3 řádky. Doporučuje se použít maximálně 3 "
 "řádky."
 
-#: src/lib/hints.cc:660
+#: src/lib/hints.cc:661
 msgid ""
 "At least one of your subtitles lasts less than 15 frames.  It is advisable "
 "to make each subtitle at least 15 frames long."
@@ -353,7 +353,7 @@ msgstr ""
 "Jeden z vašich titulků trvá méně než 15 snímků. Doporučuje se, aby každý "
 "podnadpis měl délku alespoň 15 snímků."
 
-#: src/lib/hints.cc:665
+#: src/lib/hints.cc:666
 msgid ""
 "At least one of your subtitles starts less than 2 frames after the previous "
 "one.  It is advisable to make the gap between subtitles at least 2 frames."
@@ -361,14 +361,14 @@ msgstr ""
 "Jeden z vašich titulků začíná méně než 2 snímky po předchozím. Doporučuje "
 "se, aby mezera mezi titulky byla alespoň 2 snímky."
 
-#: src/lib/hints.cc:776
+#: src/lib/hints.cc:777
 msgid ""
 "At least one piece of closed caption content has no DCP track, so the closed "
 "caption file in your DCP will have no language.  Choose or create a DCP "
 "track for each piece of closed caption content."
 msgstr ""
 
-#: src/lib/hints.cc:736
+#: src/lib/hints.cc:737
 msgid ""
 "At least one piece of subtitle content has no specified language.  It is "
 "advisable to set the language for each piece of subtitle content in the "
@@ -481,7 +481,7 @@ msgstr "Nemůže obsahovat lomítka"
 msgid "Cannot handle pixel format {} during {}"
 msgstr "Nemužu zpracovat formát pixelu {} během {}"
 
-#: src/lib/film.cc:1994
+#: src/lib/film.cc:1993
 msgid "Cannot make a KDM as this project is not encrypted."
 msgstr "Nelze vytvořit KDM, protože tento projekt není zašifrován."
 
@@ -507,7 +507,7 @@ msgstr "Zkontrolujte jejich nové nastavení a zkuste to znovu."
 msgid "Checking content"
 msgstr "Kontrola obsahu"
 
-#: src/lib/reel_writer.cc:252
+#: src/lib/reel_writer.cc:260
 msgid "Checking existing image data"
 msgstr "Kontroluji existující video data"
 
@@ -563,7 +563,7 @@ msgstr "Barevný prostor"
 msgid "Combine DCPs"
 msgstr "Kombinovat DCPs"
 
-#: src/lib/writer.cc:523
+#: src/lib/writer.cc:531
 msgid "Computing digests"
 msgstr "Výpočet digests"
 
@@ -726,7 +726,7 @@ msgstr "Kombinovat DCPs"
 msgid "Copying DCPs to {}"
 msgstr "Kopírovat DCP do TMS"
 
-#: src/lib/reel_writer.cc:188
+#: src/lib/reel_writer.cc:196
 #, fuzzy
 msgid "Copying existing asset"
 msgstr "Kontroluji existující video data"
@@ -753,7 +753,7 @@ msgstr "Nemohu vytvořit vzdálený adresář {} ({})"
 msgid "Could not decode JPEG2000 file {} ({})"
 msgstr "Nemohu dekódovat JPEG2000 soubor {} ({})"
 
-#: src/lib/ffmpeg_image_proxy.cc:163
+#: src/lib/ffmpeg_image_proxy.cc:169
 #, c++-format
 msgid "Could not decode image ({})"
 msgstr "Nelze dekódovat obraz ({})"
@@ -838,12 +838,12 @@ msgstr "DCI Flat"
 msgid "DCI Scope"
 msgstr "DCI Scope"
 
-#: src/lib/film.cc:2102
+#: src/lib/film.cc:2101
 #, fuzzy
 msgid "DCP"
 msgstr "DBP"
 
-#: src/lib/film.cc:2099
+#: src/lib/film.cc:2098
 #, c++-format
 msgid "DCP (via {})"
 msgstr ""
@@ -870,7 +870,7 @@ msgstr "DCP bude běžet na %.1f%% obsahu videa.\n"
 msgid "DCP will use every other frame of the content.\n"
 msgstr "DCP bude používat každý druhý frame obsahu \n"
 
-#: src/lib/film.cc:1906
+#: src/lib/film.cc:1905
 msgid ""
 "DCP-o-matic had to set your container to 1920x1080 as it's the only one that "
 "can be used with MPEG2 encoding."
@@ -878,7 +878,7 @@ msgstr ""
 "DCP-o-matic musel nastavit váš kontejner na 1920x1080, protože to je jediný "
 "kontejner, který lze použít s kódováním MPEG2."
 
-#: src/lib/film.cc:1910
+#: src/lib/film.cc:1909
 msgid ""
 "DCP-o-matic had to set your film to 2D as 3D is not yet supported with MPEG2 "
 "encoding."
@@ -886,7 +886,7 @@ msgstr ""
 "DCP-o-matic musel váš film nastavit na 2D, protože 3D zatím není podporováno "
 "kódováním MPEG2."
 
-#: src/lib/film.cc:1914
+#: src/lib/film.cc:1913
 msgid ""
 "DCP-o-matic set your container to DCI Flat as it was previously 1920x1080 "
 "and that is not a standard ratio with JPEG2000 encoding."
@@ -987,7 +987,7 @@ msgstr "Správa o problému s Emailem"
 msgid "Email problem report for {}"
 msgstr "Správa o problému s Emailem pro {}"
 
-#: src/lib/dcp_film_encoder.cc:114 src/lib/ffmpeg_film_encoder.cc:138
+#: src/lib/dcp_film_encoder.cc:111 src/lib/ffmpeg_film_encoder.cc:138
 msgid "Encoding"
 msgstr "Kódování"
 
@@ -1193,7 +1193,7 @@ msgstr ""
 "používat Interop. Je vhodné nastavit váš DCP tak, aby používal standard "
 "SMPTE v záložce „DCP“."
 
-#: src/lib/hints.cc:653
+#: src/lib/hints.cc:654
 msgid ""
 "It is advisable to put your first subtitle at least 4 seconds after the "
 "start of the DCP to make sure it is seen."
@@ -1547,7 +1547,7 @@ msgstr "SMPTE 2085, Y'D'zD'x"
 msgid "SMPTE 240M"
 msgstr "SMPTE 240M"
 
-#: src/lib/hints.cc:718
+#: src/lib/hints.cc:719
 msgid ""
 "SMPTE DCPs with the type FTR (feature) should have markers for the first "
 "frame of end credits (FFEC) and the first frame of moving credits (FFMC).  "
@@ -1667,7 +1667,14 @@ msgstr ""
 "Tyto soubory budou nyní znovu přezkoumány, takže bude pravděpodobně nutné "
 "zkontrolovat jejich nastavení."
 
-#: src/lib/hints.cc:634
+#: src/lib/hints.cc:896
+msgid ""
+"Some of the reels in your DCP have Atmos and some do not.  Some cinema sound "
+"processors will not play the Atmos (and will fall back to the normal sound) "
+"when a reel is missing it.  If possible, make sure that every reel has Atmos."
+msgstr ""
+
+#: src/lib/hints.cc:635
 #, c++-format
 msgid ""
 "Some of your closed captions span more than {} lines, so they will be "
@@ -1676,7 +1683,7 @@ msgstr ""
 "Některé ze skrytých titulků jsou rozloženy na více než {} řádcích, takže "
 "budou zkráceny."
 
-#: src/lib/hints.cc:796
+#: src/lib/hints.cc:797
 msgid ""
 "Some of your content has audio but you have not set the audio language.  It "
 "is advisable to set the audio language in the \"DCP\" tab unless your audio "
@@ -1686,7 +1693,7 @@ msgstr ""
 "nastavit jazyk zvuku na kartě „DCP“, pokud váš zvuk neobsahuje žádné mluvené "
 "části."
 
-#: src/lib/hints.cc:867
+#: src/lib/hints.cc:868
 msgid ""
 "Some of your content is encrypted, and some not.  Though some distributors "
 "(e.g. Netflix) require subtitles not to be encrypted (even if picture and "
@@ -1707,7 +1714,7 @@ msgstr "Část vašeho obsahu potřebuje KDM"
 msgid "Some of your content needs an OV"
 msgstr "Část vašeho obsahu potřebuje OV"
 
-#: src/lib/hints.cc:850
+#: src/lib/hints.cc:851
 #, c++-format
 msgid ""
 "Some of your video content contains an alpha channel, and {} cannot be "
@@ -1776,7 +1783,7 @@ msgstr "Řetěz certifikátů pro podepisování je neplatný"
 msgid "The certificate chain for signing is invalid ({})"
 msgstr "Řetěz certifikátů pro podepisování je neplatný ({})"
 
-#: src/lib/hints.cc:813
+#: src/lib/hints.cc:814
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs contains a "
@@ -1791,7 +1798,7 @@ msgstr ""
 "tlačítko „Re-make certificates and key...“ (Znovu vytvořit certifikáty a "
 "klíče...) na stránce Keys (Klíče) v okně Preferences (Předvolby)."
 
-#: src/lib/hints.cc:821
+#: src/lib/hints.cc:822
 #, c++-format
 msgid ""
 "The certificate chain that {} uses for signing DCPs and KDMs has a validity "
@@ -1934,7 +1941,7 @@ msgstr ""
 "Tento soubor je KDM. KDM by měly být přidány do obsahu DCP klepnutím pravým "
 "tlačítkem myši na obsah a výběrem možnosti “Přidat KDM”."
 
-#: src/lib/film.cc:563
+#: src/lib/film.cc:562
 #, c++-format
 msgid ""
 "This film was created with a newer version of {}, and it cannot be loaded "
@@ -1943,7 +1950,7 @@ msgstr ""
 "Tento film byl vytvořen v novější verzi {} a nelze jej do této verze "
 "načíst.  Omlouváme se!"
 
-#: src/lib/film.cc:544
+#: src/lib/film.cc:543
 #, c++-format
 msgid ""
 "This film was created with an older version of {}, and unfortunately it "
@@ -2146,7 +2153,7 @@ msgstr ""
 "může mít za následek špatnou kvalitu zvuku.  Pokud budete pokračovat, měli "
 "byste si výsledný DCP poslechnout v kině, abyste se ujistili, že zní dobře."
 
-#: src/lib/film.cc:1839
+#: src/lib/film.cc:1838
 msgid ""
 "You have more than one piece of Atmos content, and they do not have the same "
 "frame rate.  You must remove some Atmos content."
@@ -2154,7 +2161,7 @@ msgstr ""
 "Máte více než jednu část obsahu Atmos která nemá stejnou snímkovou "
 "frekvenci. Musíte odstranit nějaký obsah Atmos."
 
-#: src/lib/hints.cc:641
+#: src/lib/hints.cc:642
 msgid ""
 "You have overlapping closed captions, which are not allowed in Interop "
 "DCPs.  Change your DCP standard to SMPTE."
@@ -2196,7 +2203,7 @@ msgstr ""
 "Nezáleží na tom, zda má váš obsah méně kanálů, protože {} vyplní přídavky "
 "tichem."
 
-#: src/lib/hints.cc:839
+#: src/lib/hints.cc:840
 #, c++-format
 msgid ""
 "Your DCP has {} audio channels, rather than 8 or 16.  This may cause some "
@@ -2281,12 +2288,12 @@ msgstr "kopíruji {}"
 msgid "could not find stream information"
 msgstr "nemohu najít informace o streamu"
 
-#: src/lib/reel_writer.cc:402
+#: src/lib/reel_writer.cc:410
 #, fuzzy, c++-format
 msgid "could not move atmos asset into the DCP ({})"
 msgstr "nemohu přesunout atmos asset do DCP (% 1)"
 
-#: src/lib/reel_writer.cc:385
+#: src/lib/reel_writer.cc:393
 #, c++-format
 msgid "could not move audio asset into the DCP ({})"
 msgstr "nemohu přesunout audio do DCP ({})"
@@ -2522,7 +2529,7 @@ msgstr ""
 "{} se nepodařilo otevřít soubor {} ({}).  Možná neexistuje nebo je v "
 "nepodporovaném formátu."
 
-#: src/lib/film.cc:1880
+#: src/lib/film.cc:1879
 #, c++-format
 msgid ""
 "{} had to change your settings for referring to DCPs as OV.  Please review "
@@ -2531,7 +2538,7 @@ msgstr ""
 "{} musel změnit nastavení pro odkazování na DCP jako OV.  Zkontrolujte "
 "prosím tato nastavení a ujistěte se, že odpovídají vašim požadavkům."
 
-#: src/lib/film.cc:1842
+#: src/lib/film.cc:1841
 #, c++-format
 msgid ""
 "{} had to change your settings so that the film's frame rate is the same as "
@@ -2540,7 +2547,7 @@ msgstr ""
 "{} musel změnit nastavení tak, aby snímková frekvence filmu byla stejná jako "
 "u obsahu Atmos."
 
-#: src/lib/film.cc:1893
+#: src/lib/film.cc:1892
 #, c++-format
 msgid ""
 "{} had to remove one of your custom reel boundaries as it no longer lies "
@@ -2549,7 +2556,7 @@ msgstr ""
 "{} musel odstranit jeden z vašich vlastních reelů, protože již neleží uvnitř "
 "filmu."
 
-#: src/lib/film.cc:1891
+#: src/lib/film.cc:1890
 #, c++-format
 msgid ""
 "{} had to remove some of your custom reel boundaries as they no longer lie "
