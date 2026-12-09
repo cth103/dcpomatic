@@ -538,7 +538,7 @@ protected:
 		_enable_gpu = new CheckBox(_panel, _("Enable GPU acceleration using"));
 		_library = new Choice(_panel);
 #ifdef DCPOMATIC_OSX
-		_library->add_entry(_("Metal"), "metal");
+		_library->add_entry(_("Metal"), std::string{"metal"});
 #endif
 		horizontal->Add(_enable_gpu, 1, wxALIGN_CENTRE_VERTICAL);
 		horizontal->Add(_library, 0, wxLEFT, DCPOMATIC_SIZER_X_GAP);
