@@ -47,7 +47,7 @@ public:
 
 private:
 	void setup() override;
-	void config_changed() override;
+	void config_changed(Config::Property) override;
 	void server_changed();
 	void port_changed();
 	void protocol_changed();

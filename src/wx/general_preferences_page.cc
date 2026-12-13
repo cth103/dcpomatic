@@ -209,7 +209,7 @@ GeneralPage::add_update_controls(wxGridBagSizer* table, int& r)
 }
 
 void
-GeneralPage::config_changed()
+GeneralPage::config_changed(Config::Property)
 {
 	auto config = Config::instance();
 

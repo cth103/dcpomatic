@@ -53,7 +53,7 @@ public:
 
 private:
 	void setup() override;
-	void config_changed() override;
+	void config_changed(Config::Property) override;
         boost::optional<std::string> get_sound_output();
 	void sound_changed();
 	void sound_output_changed();

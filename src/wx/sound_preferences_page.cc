@@ -160,7 +160,7 @@ SoundPage::delay_changed()
 
 
 void
-SoundPage::config_changed()
+SoundPage::config_changed(Config::Property)
 {
 	auto config = Config::instance();
 

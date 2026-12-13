@@ -43,7 +43,7 @@ public:
 
 private:
 	void setup() override;
-	void config_changed() override;
+	void config_changed(Config::Property) override;
 	void content_directory_changed();
 	void show_playlists_file_changed();
 	void kdm_directory_changed();

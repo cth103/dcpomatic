@@ -43,7 +43,7 @@ public:
 
 private:
 	void setup() override;
-	void config_changed() override;
+	void config_changed(Config::Property) override;
 	void kdm_subject_changed();
 	void kdm_from_changed();
 	void kdm_bcc_changed();

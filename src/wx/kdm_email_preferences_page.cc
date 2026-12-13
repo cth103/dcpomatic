@@ -115,7 +115,7 @@ KDMEmailPage::setup()
 
 
 void
-KDMEmailPage::config_changed()
+KDMEmailPage::config_changed(Config::Property)
 {
 	auto config = Config::instance();
 

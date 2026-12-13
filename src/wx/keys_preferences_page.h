@@ -42,7 +42,7 @@ private:
 	void setup() override;
 
 	void export_decryption_certificate();
-	void config_changed() override {}
+	void config_changed(Config::Property) override {}
 	bool nag_alter_decryption_chain();
 	void decryption_advanced();
 	void signing_advanced();

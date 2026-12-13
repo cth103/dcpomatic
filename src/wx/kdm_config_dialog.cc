@@ -68,9 +68,9 @@ private:
 		_debug_log_file->Bind(wxEVT_FILEPICKER_CHANGED, bind(&KDMGeneralPage::debug_log_file_changed, this));
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property property) override
 	{
-		GeneralPage::config_changed();
+		GeneralPage::config_changed(property);
 
 		auto config = Config::instance();
 		if (config->kdm_debug_log_file()) {
@@ -150,7 +150,7 @@ private:
 		_log_debug_email->bind(&KDMAdvancedPage::log_changed, this);
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		auto config = Config::instance();
 

@@ -37,7 +37,7 @@ Page::Page(wxSize panel_size, int border)
 	, _panel_size(panel_size)
 	, _window_exists(false)
 {
-	_config_connection = Config::instance()->Changed.connect(bind(&Page::config_changed_wrapper, this));
+	_config_connection = Config::instance()->Changed.connect(bind(&Page::config_changed_wrapper, this, _1));
 }
 
 
@@ -57,7 +57,7 @@ Page::create_window(wxWindow* parent)
 
 	setup();
 	_window_exists = true;
-	config_changed();
+	config_changed(Config::Property::OTHER);
 
 	_panel->Bind(wxEVT_DESTROY, bind(&Page::window_destroyed, this));
 
@@ -65,10 +65,10 @@ Page::create_window(wxWindow* parent)
 }
 
 void
-Page::config_changed_wrapper()
+Page::config_changed_wrapper(Config::Property property)
 {
 	if (_window_exists) {
-		config_changed();
+		config_changed(property);
 	}
 }
 

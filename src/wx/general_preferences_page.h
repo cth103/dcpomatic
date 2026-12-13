@@ -48,7 +48,7 @@ protected:
 	void add_language_controls(wxGridBagSizer* table, int& r);
 	void add_config_file_controls(wxGridBagSizer* table, int& r);
 	void add_update_controls(wxGridBagSizer* table, int& r);
-	void config_changed() override;
+	void config_changed(Config::Property) override;
 
 private:
 	void setup_sensitivity();

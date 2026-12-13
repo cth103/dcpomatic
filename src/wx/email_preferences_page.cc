@@ -106,7 +106,7 @@ EmailPage::setup()
 
 
 void
-EmailPage::config_changed()
+EmailPage::config_changed(Config::Property)
 {
 	auto config = Config::instance();
 

@@ -156,9 +156,9 @@ private:
 		setup_sensitivity();
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property property) override
 	{
-		GeneralPage::config_changed();
+		GeneralPage::config_changed(property);
 
 		auto config = Config::instance();
 
@@ -346,7 +346,7 @@ private:
 		_crop_output->Changed.connect(boost::bind(&PlayerAdvancedPage::crop_output_changed, this, _1));
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		auto config = Config::instance();
 

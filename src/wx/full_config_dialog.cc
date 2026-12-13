@@ -155,7 +155,7 @@ private:
 		_automatic_audio_analysis->bind(&FullGeneralPage::automatic_audio_analysis_changed, this);
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property property) override
 	{
 		auto config = Config::instance();
 
@@ -168,7 +168,7 @@ private:
 		checked_set(_automatic_audio_analysis, config->automatic_audio_analysis());
 		checked_set(_default_add_file_location, config->default_add_file_location() == Config::DefaultAddFileLocation::SAME_AS_LAST_TIME ? 0 : 1);
 
-		GeneralPage::config_changed();
+		GeneralPage::config_changed(property);
 	}
 
 	void relative_paths_changed()
@@ -318,7 +318,7 @@ private:
 		_audio_language->Changed.connect(boost::bind(&DefaultsPage::audio_language_changed, this));
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		auto config = Config::instance();
 		checked_set(_still_length, config->default_still_length());
@@ -488,7 +488,7 @@ private:
 		_use_any_servers->bind(&EncodingServersPage::use_any_servers_changed, this);
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		checked_set(_use_any_servers, Config::instance()->use_any_servers());
 		_servers_list->refresh();
@@ -575,7 +575,7 @@ private:
 		_tms_password->Changed.connect(boost::bind(&TMSPage::tms_password_changed, this));
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		auto config = Config::instance();
 
@@ -741,7 +741,7 @@ private:
 		_reset_email->Enable(s);
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		auto config = Config::instance();
 
@@ -850,7 +850,7 @@ private:
 		_reset_cover_sheet->Bind(wxEVT_BUTTON, boost::bind(&CoverSheetPage::reset_cover_sheet, this));
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		checked_set(_cover_sheet, Config::instance()->cover_sheet());
 	}
@@ -960,7 +960,7 @@ private:
 		_j2k_comment->Bind(wxEVT_TEXT, boost::bind(&IdentifiersPage::j2k_comment_changed, this));
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		auto config = Config::instance();
 		checked_set(_issuer, config->dcp_issuer());
@@ -1100,7 +1100,7 @@ private:
 		_add_multiple_open_text_languages_to_isdcf_name->bind(&NonStandardPage::add_multiple_open_text_languages_to_isdcf_name_changed, this);
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		auto config = Config::instance();
 
@@ -1361,7 +1361,7 @@ private:
 #endif
 	}
 
-	void config_changed() override
+	void config_changed(Config::Property) override
 	{
 		auto config = Config::instance();
 

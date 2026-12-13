@@ -85,7 +85,7 @@ LocationsPage::setup()
 }
 
 void
-LocationsPage::config_changed()
+LocationsPage::config_changed(Config::Property)
 {
 	auto config = Config::instance();
 

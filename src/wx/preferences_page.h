@@ -23,6 +23,7 @@
 #define DCPOMATIC_PREFERENCES_PAGE_H
 
 
+#include "lib/config.h"
 #include <dcp/warnings.h>
 LIBDCP_DISABLE_WARNINGS
 #include <wx/preferences.h>
@@ -54,10 +55,10 @@ protected:
 	wxPanel* _panel;
 
 private:
-	virtual void config_changed() = 0;
+	virtual void config_changed(Config::Property property) = 0;
 	virtual void setup() = 0;
 
-	void config_changed_wrapper();
+	void config_changed_wrapper(Config::Property property);
 	void window_destroyed();
 
 	wxSize _panel_size;
