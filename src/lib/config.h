@@ -126,6 +126,7 @@ public:
 		GROK,
 #endif
 		CINEMAS_FILE,
+		GPU_LIBRARY,
 		OTHER
 	};
 
