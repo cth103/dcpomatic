@@ -34,7 +34,6 @@
 
 
 
-using std::make_shared;
 using std::string;
 using boost::bind;
 #if BOOST_VERSION >= 106100
