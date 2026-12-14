@@ -422,6 +422,7 @@ def build_with_gail(target):
         ('ubuntu', '26.04'),
         ('debian', '13'),
         ('fedora', '44'),
+        ('fedora', '45'),
         ('rocky', '10'),
         ('rocky', '9'),
     )
@@ -445,7 +446,7 @@ def dependencies(target, options):
     if build_tests(target):
         deps.append(('ffcmp', '2cc1cb22b612'))
     if build_with_gail(target):
-        deps.append(('libgail', '5abb1c6ab10b7fd2902aad9ae2ef90105dc6eb60'))
+        deps.append(('libgail', 'f517d6ab24bbbc95c2cb7033177df385afb1c466'))
 
     return deps
 
