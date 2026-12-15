@@ -318,7 +318,9 @@ function relink_relative {
 				changes="$changes -change $dep @executable_path/../Frameworks/$base"
 			done
 			if test "x$changes" != "x"; then
+				set -e
 				install_name_tool $changes -id `basename "$obj"` "$obj"
+				set +e
 			fi
 		done
 	done
@@ -340,7 +342,9 @@ function relink_absolute {
 			deps=`otool -arch $arch -L "$obj" | awk '{print $1}' | egrep "($to_relink)" | egrep "($ENV|$ROOT|boost|libicu|libssh)"`
 			for dep in $deps; do
 				base=`basename $dep`
+				set -e
 				install_name_tool -change "$dep" "$target"/$base -id `basename "$obj"` "$obj"
+				set +e
 			done
 		done
 	done
