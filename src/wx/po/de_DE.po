@@ -708,7 +708,7 @@ msgstr ""
 msgid ""
 "Audio will be passed from %s channel %s to %s channel %s with gain %.1fdB."
 msgstr ""
-"Der Ton wird vom Kanal %s auf den Kanal %s mit einer Verstärkung von %.1f dB "
+"Der Ton wird vom Kanal %s von %s an den Kanal %s von %s mit einer Verstärkung von %.1f dB "
 "weitergeleitet."
 
 #: src/wx/email_preferences_page.cc:79
