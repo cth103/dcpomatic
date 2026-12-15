@@ -515,7 +515,12 @@ class GPUPage : public preferences::Page
 {
 public:
 	GPUPage(wxSize panel_size, int border)
+#ifdef DCPOMATIC_OSX
+		/* We have to force both width and height of this one */
+		: Page(wxSize(panel_size.GetWidth(), 128), border)
+#else
 		: Page(panel_size, border)
+#endif
 	{}
 
 	wxString GetName() const override
