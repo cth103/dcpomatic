@@ -23,6 +23,7 @@
 #include "exceptions.h"
 #include <dcp/file.h>
 #include <dcp/openjpeg_image.h>
+#include <dcp/types.h>
 #include <openjpeg.h>
 #include <cstring>
 #include <string>
@@ -95,8 +96,32 @@ memory_seek(OPJ_OFF_T position, void* user)
 }
 
 
+uint16_t
+dcdm_j2k_rsiz(dcp::Size size, int frame_rate)
+{
+	/* SMPTE ST 2067-40 Annex D, Table D.1: the smallest reversible IMF profile that holds the image */
+	uint16_t profile = OPJ_PROFILE_IMF_8K_R;
+	if (size.width <= 2048 && size.height <= 1556) {
+		profile = OPJ_PROFILE_IMF_2K_R;
+	} else if (size.width <= 4096 && size.height <= 3112) {
+		profile = OPJ_PROFILE_IMF_4K_R;
+	}
+
+	/* ISO/IEC 15444-1 Table A.53: the lowest Mainlevel whose sample rate (all three components) is enough */
+	double const samples_per_second = 3.0 * size.width * size.height * frame_rate;
+	double const mega_samples[] = { 65, 130, 195, 260, 520, 1200, 2400, 4800, 9600, 19200, 38400 };
+	uint16_t mainlevel = 1;
+	while (mainlevel < 11 && samples_per_second > mega_samples[mainlevel - 1] * 1e6) {
+		++mainlevel;
+	}
+
+	/* Sublevel 0, as Table D.1 requires for every Mainlevel */
+	return profile | mainlevel;
+}
+
+
 void
-write_lossless_j2k(boost::filesystem::path const& path, shared_ptr<const dcp::OpenJPEGImage> xyz)
+write_lossless_j2k(boost::filesystem::path const& path, shared_ptr<const dcp::OpenJPEGImage> xyz, int frame_rate)
 {
 	auto const size = xyz->size();
 
@@ -130,20 +155,13 @@ write_lossless_j2k(boost::filesystem::path const& path, shared_ptr<const dcp::Op
 	parameters.tcp_rates[0] = 0;
 	parameters.cp_disto_alloc = 1;
 	parameters.irreversible = 0;
-	parameters.numresolution = 6;
-	parameters.prog_order = OPJ_RPCL;
-	parameters.cblockw_init = 128;
-	parameters.cblockh_init = 32;
-	/* Precinct sizes from the highest resolution down */
-	parameters.csty |= 0x01;
-	parameters.res_spec = 6;
-	for (int i = 0; i < 6; ++i) {
-		int const s = i == 5 ? 128 : 256;
-		parameters.prcw_init[i] = s;
-		parameters.prch_init[i] = s;
-	}
-	parameters.tp_on = 1;
-	parameters.tp_flag = 'R';
+	/* The IMF reversible profile of SMPTE ST 2067-40 Annex D.  OpenJPEG then sets what the
+	 * profile requires and the defaults left here allow: 32x32 code-blocks, CPRL progression,
+	 * one tile-part per component, precincts of 256x256 (128x128 at the lowest resolution),
+	 * TLM, and at most 4 decomposition levels below 2048 pixels wide (5 from 2048).
+	 */
+	auto const rsiz = dcdm_j2k_rsiz(size, frame_rate);
+	parameters.rsiz = rsiz;
 	string comment_copy(comment);
 	parameters.cp_comment = &comment_copy[0];
 
@@ -186,6 +204,14 @@ write_lossless_j2k(boost::filesystem::path const& path, shared_ptr<const dcp::Op
 
 	if (!ok) {
 		throw EncodeError("could not encode lossless JPEG 2000 image: " + path.string());
+	}
+
+	/* OpenJPEG falls back to no profile, with only a warning, when a parameter breaks the profile;
+	 * Rsiz is the first field of SIZ, which follows SOC.
+	 */
+	auto const& d = memory.data;
+	if (d.size() < 8 || ((d[2] << 8) | d[3]) != 0xff51 || ((d[6] << 8) | d[7]) != rsiz) {
+		throw EncodeError("JPEG 2000 image does not have the IMF reversible profile: " + path.string());
 	}
 
 	dcp::File file(path, "wb");
