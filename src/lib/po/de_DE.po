@@ -770,7 +770,7 @@ msgid ""
 "to {}"
 msgstr ""
 "Kopiere {}\n"
-"zu {} {}"
+"zu {}"
 
 #: src/lib/scp_uploader.cc:56
 #, c++-format
