@@ -2584,7 +2584,7 @@ Film::set_audio_frame_rate(int rate)
 bool
 Film::has_sign_language_video_channel() const
 {
-	return _audio_channels >= static_cast<int>(dcp::Channel::SIGN_LANGUAGE);
+	return _audio_channels > static_cast<int>(dcp::Channel::SIGN_LANGUAGE);
 }
 
 
