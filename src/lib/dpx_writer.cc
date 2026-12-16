@@ -120,19 +120,24 @@ write_dpx(boost::filesystem::path const& path, shared_ptr<const Image> image)
 	put32(h, e + 36, 0);
 	clear(e + 40, 32);
 	put_string(h, e + 40, 32, "CIE XYZ 12-bit");
-	/* Remaining image elements are unused: sign 0, rest undefined */
+	/* Remaining image elements are unused: every number undefined (SMPTE ST 268 4.3), ASCII cleared */
 	for (int i = 1; i < 8; ++i) {
-		clear(e + i * 72, 4);
-		clear(e + i * 72 + 20, 8);
 		clear(e + i * 72 + 40, 32);
 	}
 	clear(780 + 576, 52);
 
-	/* Image source information, orientation (256 bytes at 1408) and film / TV headers:
-	 * leave undefined for integers, clear ASCII.
+	/* Image source information (256 bytes at 1408) and the film and television headers:
+	 * numbers stay undefined, as ST 268 4.3 requires when the value is not known;
+	 * ASCII fields, padding and reserved bytes are cleared.
 	 */
-	clear(1408, 256);
-	clear(1664, INDUSTRY_HEADER_SIZE);
+	clear(1432, 100 + 24 + 32 + 32);
+	clear(1644, 20);
+	clear(1664, 2 + 2 + 2 + 6 + 4 + 32);
+	/* Held count: each image is shown once */
+	put32(h, 1720, 1);
+	clear(1732, 32 + 100 + 56);
+	clear(1931, 1);
+	clear(1972, 76);
 
 	dcp::File file(path, "wb");
 	if (!file) {
