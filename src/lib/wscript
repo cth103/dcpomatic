@@ -79,6 +79,7 @@ sources = """
           dcp_film_encoder.cc
           dcdm_film_encoder.cc
           dcdm_import.cc
+          dcdm_leader.cc
           dcp_subtitle.cc
           dcp_subtitle_content.cc
           dcp_subtitle_decoder.cc

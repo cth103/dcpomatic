@@ -30,6 +30,7 @@
 #include "lib/content.h"
 #include "lib/content_factory.h"
 #include "lib/dcdm_film_encoder.h"
+#include "lib/dcdm_leader.h"
 #include "lib/dpx_writer.h"
 #include "lib/film.h"
 #include "lib/image.h"
@@ -164,11 +165,13 @@ check_rate(int rate, bool three_d)
 	} else {
 		eyes = { out / "picture" };
 	}
+	/* Every reel starts with the 8 s head leader, then comes the program */
+	auto const leader = dcdm_leader_frames(rate);
 	for (size_t e = 0; e < eyes.size(); ++e) {
-		BOOST_CHECK_MESSAGE(count_j2k(eyes[e]) == rate, name << ": " << count_j2k(eyes[e]) << " frames in " << eyes[e].string());
+		BOOST_CHECK_MESSAGE(count_j2k(eyes[e]) == leader + rate, name << ": " << count_j2k(eyes[e]) << " frames in " << eyes[e].string());
 		/* Check the first, a middle and the last frame hold the source frame they should */
 		for (int f: { 0, rate / 2, rate - 1 }) {
-			auto const image = decode(eyes[e] / fmt::format("{:08d}.pdc.j2c", f));
+			auto const image = decode(eyes[e] / fmt::format("{:08d}.pdc.j2c", leader + f));
 			/* Right-eye values are 3 higher than left-eye ones */
 			int const expected = 100 + f * 7 + (e == 1 ? 3 : 0);
 			/* The small source is scaled into the middle of the container, so look at the centre pixel.
@@ -181,9 +184,10 @@ check_rate(int rate, bool three_d)
 		}
 	}
 
-	/* 48kHz: rate frames make exactly one second of audio in every WAV */
+	/* 48kHz: the leader, one second of program and the tail, every frame being 48000 / rate samples */
+	auto const samples = static_cast<uintmax_t>(48000 / rate) * (leader + rate + dcdm_tail_frames(rate));
 	for (auto label: { "L", "R", "C", "LFE", "Ls", "Rs" }) {
-		BOOST_CHECK_EQUAL(dcp::filesystem::file_size(out / "audio" / (string(label) + ".wav")), 44U + 48000U * 3U);
+		BOOST_CHECK_EQUAL(dcp::filesystem::file_size(out / "audio" / (string(label) + ".wav")), 44U + samples * 3U);
 	}
 
 	dcp::filesystem::remove_all(out);
@@ -243,8 +247,8 @@ BOOST_AUTO_TEST_CASE(dcdm_formats_4k_test)
 	auto const out = boost::filesystem::path("build/test/dcdm_formats_4k_test_out");
 	run_export(film, out);
 
-	BOOST_CHECK_EQUAL(count_j2k(out / "picture"), 24);
-	auto const image = decode(out / "picture" / "00000000.pdc.j2c");
+	BOOST_CHECK_EQUAL(count_j2k(out / "picture"), dcdm_leader_frames(24) + 24);
+	auto const image = decode(out / "picture" / fmt::format("{:08d}.pdc.j2c", dcdm_leader_frames(24)));
 	BOOST_CHECK(image->size() == film->frame_size());
 	BOOST_CHECK_EQUAL(image->size().width, 3996);
 	BOOST_CHECK_EQUAL(image->size().height, 2160);
@@ -291,7 +295,7 @@ BOOST_AUTO_TEST_CASE(dcdm_formats_xyz_passthrough_test)
 	run_export(film, out);
 
 	for (int f = 0; f < 5; ++f) {
-		auto const image = decode(out / "picture" / fmt::format("{:08d}.pdc.j2c", f));
+		auto const image = decode(out / "picture" / fmt::format("{:08d}.pdc.j2c", dcdm_leader_frames(24) + f));
 		auto const size = image->size();
 		int64_t differences = 0;
 		for (int c = 0; c < 3; ++c) {

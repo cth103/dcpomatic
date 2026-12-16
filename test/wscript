@@ -90,6 +90,7 @@ def build(bld):
                  dcp_metadata_test.cc
                  dcp_playback_test.cc
                  dcdm_film_encoder_test.cc
+                 dcdm_leader_test.cc
                  dcdm_formats_test.cc
                  dcdm_round_trip_test.cc
                  dcp_subtitle_test.cc

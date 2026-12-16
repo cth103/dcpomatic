@@ -23,6 +23,7 @@
 #include "cross.h"
 #include "dcdm_film_encoder.h"
 #include "dcdm_j2k_writer.h"
+#include "dcdm_leader.h"
 #include "dcdm_quality.h"
 #include "dcp_video.h"
 #include "dpx_writer.h"
@@ -57,6 +58,7 @@
 #include <boost/date_time/posix_time/posix_time.hpp>
 #include <algorithm>
 #include <deque>
+#include <functional>
 #include <fstream>
 #include <future>
 #include <map>
@@ -277,6 +279,10 @@ DCDMFilmEncoder::atmos(shared_ptr<const dcp::AtmosFrame> frame, DCPTime time, At
 		_atmos_asset = metadata.create(dcp::Fraction(_film->video_frame_rate(), 1));
 		_atmos_writer = _atmos_asset->start_write(dir / "atmos.mxf");
 		_atmos_reel = reel;
+		/* The first frame is repeated for the length of the head leader, so that the Atmos lines up with the pictures and sound */
+		for (int i = 0; i < dcdm_leader_frames(_film->video_frame_rate()); ++i) {
+			_atmos_writer->write(frame);
+		}
 	}
 
 	/* We get one video frame's worth of Atmos at a time, as the DCP writer does */
@@ -380,24 +386,6 @@ DCDMFilmEncoder::do_go()
 	int reel_index = 0;
 	vector<unique_ptr<WAVWriter>> wavs;
 
-	auto open_reel = [&](int index) {
-		auto const dir = reel_directory(index);
-		dcp::filesystem::create_directories(dir / "audio");
-		auto const picture = picture_directory(dir);
-		if (three_d) {
-			dcp::filesystem::create_directories(picture / "left");
-			dcp::filesystem::create_directories(picture / "right");
-		} else {
-			dcp::filesystem::create_directories(picture);
-		}
-		wavs.clear();
-		for (auto const& label: labels) {
-			wavs.push_back(unique_ptr<WAVWriter>(new WAVWriter(dir / "audio" / (label + ".wav"), _film->audio_frame_rate())));
-		}
-	};
-
-	open_reel(0);
-
 	/* Pictures are converted and encoded on several threads, as for a DCP; each frame's
 	 * file name is fixed, so the order they finish in does not matter.  At most one
 	 * frame per core is in flight; a failure comes back through get().
@@ -410,12 +398,76 @@ DCDMFilmEncoder::do_go()
 		next.get();
 	};
 
+	/* Write the picture for file @index of a reel's sequence, converting it to X'Y'Z' with @get_xyz on a worker thread */
+	auto write_picture = [&](boost::filesystem::path dir, int index, std::function<shared_ptr<const dcp::OpenJPEGImage> ()> get_xyz) {
+		/* SMPTE ST 428-24 file names: fixed-width, contiguous frame numbers and .pdc.j2c */
+		auto const path = dir / (_picture_format == DCDMPictureFormat::J2K_LOSSLESS ? fmt::format("{:08d}.pdc.j2c", index) : fmt::format("frame_{:08d}.dpx", index));
+		if (pending.size() >= max_pending) {
+			wait_for_one();
+		}
+		pending.push_back(
+			std::async(std::launch::async, [get_xyz, path, format = _picture_format, video_frame_rate]() {
+				auto const xyz = get_xyz();
+				switch (format) {
+				case DCDMPictureFormat::J2K_LOSSLESS:
+					write_lossless_j2k(path, xyz, video_frame_rate);
+					break;
+				case DCDMPictureFormat::DPX:
+					write_dpx(path, to_xyz12(xyz));
+					break;
+				}
+			})
+		);
+	};
+
+	/* SMPTE ST 428-24 7 and RP 428-4 5.2.4: each reel's pictures and sound start with the head leader */
+	int const leader = dcdm_leader_frames(video_frame_rate);
+	auto const leader_audio = dcdm_leader_audio(video_frame_rate, _film->audio_frame_rate());
+	auto const tail_audio = dcdm_tail_audio(video_frame_rate, _film->audio_frame_rate());
+	auto const size = _film->frame_size();
+
+	auto open_reel = [&](int index) {
+		auto const dir = reel_directory(index);
+		dcp::filesystem::create_directories(dir / "audio");
+		auto const picture = picture_directory(dir);
+		vector<boost::filesystem::path> sequences;
+		if (three_d) {
+			sequences = { picture / "left", picture / "right" };
+		} else {
+			sequences = { picture };
+		}
+		for (auto const& sequence: sequences) {
+			dcp::filesystem::create_directories(sequence);
+		}
+		wavs.clear();
+		for (auto const& label: labels) {
+			wavs.push_back(unique_ptr<WAVWriter>(new WAVWriter(dir / "audio" / (label + ".wav"), _film->audio_frame_rate())));
+			wavs.back()->write(leader_audio.data(), static_cast<int>(leader_audio.size()));
+		}
+		for (int frame = 0; frame < leader; ++frame) {
+			auto const xyz = [frame, video_frame_rate, size]() -> shared_ptr<const dcp::OpenJPEGImage> {
+				return dcdm_leader_picture(frame, video_frame_rate, size);
+			};
+			for (auto const& sequence: sequences) {
+				write_picture(sequence, frame, xyz);
+			}
+		}
+	};
+
+	/* RP 428-4 5.2.4: the sound goes on past the last frame of action to hold the tail pop */
+	auto close_reel = [&]() {
+		for (auto& wav: wavs) {
+			wav->write(tail_audio.data(), static_cast<int>(tail_audio.size()));
+			wav->close();
+		}
+	};
+
+	open_reel(0);
+
 	for (DCPTime time; time < _film->length(); time += video_frame) {
 
 		while (reel_index + 1 < static_cast<int>(reels.size()) && !reels[reel_index].contains(time)) {
-			for (auto& wav: wavs) {
-				wav->close();
-			}
+			close_reel();
 			++reel_index;
 			open_reel(reel_index);
 		}
@@ -436,31 +488,14 @@ DCDMFilmEncoder::do_go()
 
 			/* The butler's frame must be the one for this loop time, or frames would be renamed over each other */
 			DCPOMATIC_ASSERT(video.second.frames_round(video_frame_rate) == time.frames_round(video_frame_rate));
-			auto const index = (video.second - reel.from).frames_round(video_frame_rate);
-			auto path = picture_directory(dir);
+			auto const index = leader + (video.second - reel.from).frames_round(video_frame_rate);
+			auto sequence = picture_directory(dir);
 			if (three_d) {
-				path /= video.first->eyes() == Eyes::RIGHT ? "right" : "left";
+				sequence /= video.first->eyes() == Eyes::RIGHT ? "right" : "left";
 			}
-
-			/* SMPTE ST 428-24 file names: fixed-width, contiguous frame numbers and .pdc.j2c */
-			path /= _picture_format == DCDMPictureFormat::J2K_LOSSLESS ? fmt::format("{:08d}.pdc.j2c", index) : fmt::format("frame_{:08d}.dpx", index);
-
-			if (pending.size() >= max_pending) {
-				wait_for_one();
-			}
-			pending.push_back(
-				std::async(std::launch::async, [frame = video.first, path, format = _picture_format, video_frame_rate]() {
-					auto const xyz = DCPVideo::convert_to_xyz(frame);
-					switch (format) {
-					case DCDMPictureFormat::J2K_LOSSLESS:
-						write_lossless_j2k(path, xyz, video_frame_rate);
-						break;
-					case DCDMPictureFormat::DPX:
-						write_dpx(path, to_xyz12(xyz));
-						break;
-					}
-				})
-			);
+			write_picture(sequence, index, [frame = video.first]() -> shared_ptr<const dcp::OpenJPEGImage> {
+				return DCPVideo::convert_to_xyz(frame);
+			});
 		}
 
 		_butler.get_audio(Butler::Behaviour::BLOCKING, interleaved.data(), audio_frames);
@@ -492,9 +527,7 @@ DCDMFilmEncoder::do_go()
 		wait_for_one();
 	}
 
-	for (auto& wav: wavs) {
-		wav->close();
-	}
+	close_reel();
 
 	/* Stop the player sending more Atmos and close the last asset */
 	_atmos_connection.disconnect();
@@ -838,6 +871,13 @@ DCDMFilmEncoder::write_info() const
 		line("         colour conversion of the pictures to None, as the default conversion would convert X'Y'Z' to XYZ");
 		line("         a second time.");
 	}
+	auto const leader = dcdm_leader_frames(rate);
+	auto const file = [this](int index) {
+		return _picture_format == DCDMPictureFormat::J2K_LOSSLESS ? fmt::format("{:08d}.pdc.j2c", index) : fmt::format("frame_{:08d}.dpx", index);
+	};
+	line(fmt::format("Head leader: {} frames (8 s) at the start of every reel (SMPTE ST 428-24 7), DCP-o-matic's countdown", leader));
+	line(fmt::format("        (not the SMPTE RP 428-6 leader): picture start in {}, sync frame in {} (2 s before the first", file(0), file(dcdm_sync_frame(rate))));
+	line(fmt::format("        frame of action), black to {}; first frame of action in {}", file(leader - 1), file(leader)));
 	line(fmt::format("Size: {}x{}", size.width, size.height));
 	line("Colour: X'Y'Z', 12 bits per component, as SMPTE ST 428-1 (converted exactly as for the DCP)");
 	line(fmt::format("Frame rate: {} fps", rate));
@@ -846,14 +886,17 @@ DCDMFilmEncoder::write_info() const
 	line("");
 	line(fmt::format("Reels: {}", reels.size()));
 	for (size_t i = 0; i < reels.size(); ++i) {
-		line(fmt::format("  {}: {} frames, starts at frame {}{}", i + 1, reels[i].duration().frames_round(rate), reels[i].from.frames_round(rate), reels.size() > 1 ? fmt::format(" (folder reel_{:02d})", i + 1) : string()));
+		line(fmt::format("  {}: {} frames, starts at frame {}{}, after the leader", i + 1, reels[i].duration().frames_round(rate), reels[i].from.frames_round(rate), reels.size() > 1 ? fmt::format(" (folder reel_{:02d})", i + 1) : string()));
 	}
 	line("");
 	line("SOUND");
 	line(fmt::format("Layout: {}", seven_one ? "7.1" : "5.1"));
 	line(fmt::format("Channels: {} (one mono file per channel in audio/)", labels));
 	line(fmt::format("Format: WAV, linear PCM, 24-bit, {} Hz, the same samples as the DCP (gain, delay, trim and processing applied)", _film->audio_frame_rate()));
-	line(fmt::format("Atmos: {}", _film->contains_atmos_content() ? "yes (atmos.mxf in each reel that has Atmos)" : "no"));
+	line(fmt::format("Framing: RP 428-4 5.2.4: each file starts at picture start with {} s of silence holding a one-frame 1 kHz", leader / rate));
+	line("        -20 dBFS two-pop 2 s before the first frame of action, then the program, then 2 s and one frame");
+	line("        with the tail pop 2 s after the start of the last frame of action");
+	line(fmt::format("Atmos: {}", _film->contains_atmos_content() ? "yes (atmos.mxf in each reel that has Atmos; its first frame is repeated for the length of the head leader)" : "no"));
 	line("");
 	line("TEXT");
 	line(fmt::format("Open subtitles: {}", open_subtitles ? "yes (subtitles/subtitles.xml)" : "no"));
@@ -862,7 +905,7 @@ DCDMFilmEncoder::write_info() const
 	for (auto const& track: caption_tracks) {
 		line(fmt::format("  Track: {} = {}", track.first, track.second));
 	}
-	line(fmt::format("Text format: {} XML, timed relative to each reel, fonts alongside", _film->interop() ? "Interop" : "SMPTE"));
+	line(fmt::format("Text format: {} XML, timed from the first frame of action of each reel, fonts alongside", _film->interop() ? "Interop" : "SMPTE"));
 	line("");
 	line("STANDARDS");
 	line("SMPTE ST 428-1   D-Cinema Distribution Master - Image Characteristics");
@@ -875,9 +918,8 @@ DCDMFilmEncoder::write_info() const
 	}
 	line("SMPTE ST 428-2   D-Cinema Distribution Master - Audio Characteristics");
 	line("SMPTE ST 428-12  D-Cinema Distribution Master - Audio Channel Mapping and Channel Labeling");
-	line("RP 428-4         Audio file format for a DCDM (BWF, ITU-R BR.1352): NOT followed; the WAV files are plain");
-	line("                 RIFF PCM without the bext chunk, named by channel label, with no head leader, two-pop or tail pop");
-	line("NOT WRITTEN: the 8 second digital head leader that ST 428-24 requires at the start of each reel");
+	line("RP 428-4         Audio file format for a DCDM: framing and sync pops followed; NOT followed: Broadcast Wave");
+	line("                 (the WAV files are plain RIFF PCM without the bext chunk) and the file naming");
 	if (open_subtitles || !caption_tracks.empty()) {
 		line("SMPTE ST 428-7   D-Cinema Distribution Master - Subtitle");
 	}

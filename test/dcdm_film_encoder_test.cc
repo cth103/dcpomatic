@@ -30,6 +30,7 @@
 #include "lib/content.h"
 #include "lib/content_factory.h"
 #include "lib/dcdm_film_encoder.h"
+#include "lib/dcdm_leader.h"
 #include "lib/dcdm_quality.h"
 #include "lib/wav_writer.h"
 #include "lib/cross.h"
@@ -134,6 +135,11 @@ run_export(shared_ptr<Film> film, boost::filesystem::path output, DCDMPictureFor
 }
 
 
+/** Frames of head leader and of tail sound that every reel has at 24fps */
+static int const kLeader = 192;
+static int const kTail = 49;
+
+
 static
 void
 check_audio(boost::filesystem::path dir, vector<string> labels, int video_frames)
@@ -142,7 +148,7 @@ check_audio(boost::filesystem::path dir, vector<string> labels, int video_frames
 		auto const path = dir / "audio" / (label + ".wav");
 		BOOST_REQUIRE_MESSAGE(dcp::filesystem::exists(path), path.string());
 		/* 24-bit mono at 48kHz, 2000 samples per frame at 24fps */
-		BOOST_CHECK_EQUAL(dcp::filesystem::file_size(path), 44U + video_frames * 2000U * 3U);
+		BOOST_CHECK_EQUAL(dcp::filesystem::file_size(path), 44U + (kLeader + video_frames + kTail) * 2000U * 3U);
 	}
 	BOOST_CHECK_EQUAL(count_files(dir / "audio", ".wav"), static_cast<int>(labels.size()));
 }
@@ -162,9 +168,9 @@ BOOST_AUTO_TEST_CASE(dcdm_encoder_2d_test)
 	/* Films are at least one second long, so the 6 source frames are padded to 24 */
 	auto const frames = film->length().frames_round(24);
 	BOOST_REQUIRE_EQUAL(frames, 24);
-	BOOST_CHECK_EQUAL(count_files(out, ".dpx"), frames);
+	BOOST_CHECK_EQUAL(count_files(out, ".dpx"), kLeader + frames);
 	BOOST_CHECK(dcp::filesystem::exists(out / "frame_00000000.dpx"));
-	BOOST_CHECK(dcp::filesystem::exists(out / "frame_00000023.dpx"));
+	BOOST_CHECK(dcp::filesystem::exists(out / fmt::format("frame_{:08d}.dpx", kLeader + frames - 1)));
 	auto const size = film->frame_size();
 	BOOST_CHECK_EQUAL(dcp::filesystem::file_size(out / "frame_00000000.dpx"), 2048U + size.width * size.height * 6U);
 	check_audio(out, five_one, frames);
@@ -190,10 +196,10 @@ BOOST_AUTO_TEST_CASE(dcdm_encoder_reels_test)
 	run_export(film, out);
 
 	BOOST_CHECK_EQUAL(count_files(out, ".dpx"), 0);
-	BOOST_CHECK_EQUAL(count_files(out / "reel_01", ".dpx"), 24);
-	BOOST_CHECK_EQUAL(count_files(out / "reel_02", ".dpx"), 30);
+	BOOST_CHECK_EQUAL(count_files(out / "reel_01", ".dpx"), kLeader + 24);
+	BOOST_CHECK_EQUAL(count_files(out / "reel_02", ".dpx"), kLeader + 30);
 	BOOST_CHECK(dcp::filesystem::exists(out / "reel_02" / "frame_00000000.dpx"));
-	BOOST_CHECK(dcp::filesystem::exists(out / "reel_02" / "frame_00000029.dpx"));
+	BOOST_CHECK(dcp::filesystem::exists(out / "reel_02" / fmt::format("frame_{:08d}.dpx", kLeader + 29)));
 	check_audio(out / "reel_01", five_one, 24);
 	check_audio(out / "reel_02", five_one, 30);
 
@@ -215,8 +221,8 @@ BOOST_AUTO_TEST_CASE(dcdm_encoder_3d_test)
 
 	BOOST_CHECK_EQUAL(count_files(out, ".dpx"), 0);
 	auto const frames = film->length().frames_round(24);
-	BOOST_CHECK_EQUAL(count_files(out / "left", ".dpx"), frames);
-	BOOST_CHECK_EQUAL(count_files(out / "right", ".dpx"), frames);
+	BOOST_CHECK_EQUAL(count_files(out / "left", ".dpx"), kLeader + frames);
+	BOOST_CHECK_EQUAL(count_files(out / "right", ".dpx"), kLeader + frames);
 	check_audio(out, five_one, frames);
 
 	dcp::filesystem::remove_all(out);
@@ -318,13 +324,15 @@ check_audio_matches_dcp(shared_ptr<Film> film, boost::filesystem::path out)
 		auto const dir = reels == 1 ? out : out / fmt::format("reel_{:02d}", r + 1);
 		int c = 0;
 		for (auto const& label: five_one) {
+			/* The WAV is the DCP's sound after the head leader's silence and pop, and before the tail */
 			auto const dcdm = read_wav24(dir / "audio" / (label + ".wav"));
 			auto const dcp = dcp_sound(cpl, r, c);
-			BOOST_REQUIRE_EQUAL(dcdm.size(), dcp.size());
+			auto const head = static_cast<size_t>(kLeader) * 2000;
+			BOOST_REQUIRE_EQUAL(dcdm.size(), dcp.size() + head + static_cast<size_t>(kTail) * 2000);
 			bool same = true;
 			for (size_t i = 0; i < dcp.size(); ++i) {
-				if (dcdm[i] != dcp[i]) {
-					BOOST_CHECK_MESSAGE(false, label << " sample " << i << ": " << dcdm[i] << " != " << dcp[i]);
+				if (dcdm[head + i] != dcp[i]) {
+					BOOST_CHECK_MESSAGE(false, label << " sample " << i << ": " << dcdm[head + i] << " != " << dcp[i]);
 					same = false;
 					break;
 				}
@@ -418,14 +426,19 @@ check_atmos_matches_dcp(shared_ptr<Film> film, boost::filesystem::path out)
 			continue;
 		}
 		BOOST_REQUIRE_MESSAGE(dcp::filesystem::exists(path), path.string());
-		auto const dcdm = atmos_frames(make_shared<dcp::AtmosAsset>(path));
+		auto dcdm = atmos_frames(make_shared<dcp::AtmosAsset>(path));
 		/* The DCP may reference the whole Atmos file and cut it with the CPL's entry point and duration */
 		auto const all = atmos_frames(dcp_atmos->asset());
 		auto const first = static_cast<size_t>(dcp_atmos->entry_point().get_value_or(0));
 		auto const length = static_cast<size_t>(dcp_atmos->duration().get_value_or(dcp_atmos->actual_duration()));
 		BOOST_REQUIRE_LE(first + length, all.size());
 		vector<vector<uint8_t>> const dcp(all.begin() + first, all.begin() + first + length);
-		BOOST_CHECK_EQUAL(dcdm.size(), dcp.size());
+		/* The head leader is the first frame repeated */
+		BOOST_REQUIRE_EQUAL(dcdm.size(), dcp.size() + kLeader);
+		for (int i = 0; i < kLeader; ++i) {
+			BOOST_CHECK_MESSAGE(dcdm[i] == dcp[0], "Atmos leader frame " << i << " differs in reel " << r);
+		}
+		dcdm.erase(dcdm.begin(), dcdm.begin() + kLeader);
 		BOOST_CHECK_MESSAGE(dcdm == dcp, "Atmos frames differ in reel " << r);
 	}
 }
@@ -765,8 +778,9 @@ BOOST_AUTO_TEST_CASE(dcdm_extra_channels_written_test)
 	for (auto const& extra: extras) {
 		auto const dcdm = read_wav24(out / "audio" / (extra.second + ".wav"));
 		auto const dcp = dcp_sound(cpl, 0, static_cast<int>(extra.first));
-		BOOST_REQUIRE_EQUAL(dcdm.size(), dcp.size());
-		BOOST_CHECK_MESSAGE(dcdm == dcp, extra.second);
+		auto const head = static_cast<size_t>(kLeader) * 2000;
+		BOOST_REQUIRE_EQUAL(dcdm.size(), dcp.size() + head + static_cast<size_t>(kTail) * 2000);
+		BOOST_CHECK_MESSAGE(std::equal(dcp.begin(), dcp.end(), dcdm.begin() + head), extra.second);
 		BOOST_CHECK_MESSAGE(std::any_of(dcdm.begin(), dcdm.end(), [](int32_t s) { return s != 0; }), extra.second << " is silent");
 	}
 
@@ -821,7 +835,7 @@ BOOST_AUTO_TEST_CASE(dcdm_encoder_j2k_is_default_test)
 	JobManager::instance()->add(job);
 	BOOST_REQUIRE(!wait_for_jobs());
 
-	BOOST_CHECK_EQUAL(files_with(out / "picture", ".pdc.j2c").size(), 24U);
+	BOOST_CHECK_EQUAL(files_with(out / "picture", ".pdc.j2c").size(), static_cast<size_t>(kLeader + 24));
 	BOOST_CHECK_EQUAL(count_files(out, ".dpx"), 0);
 	dcp::filesystem::remove_all(out);
 }
@@ -841,12 +855,16 @@ BOOST_AUTO_TEST_CASE(dcdm_encoder_j2k_matches_dpx_test)
 
 	/* ST 428-24 names: contiguous, fixed-width frame numbers and the .pdc.j2c suffix */
 	auto const frames = files_with(j2k / "picture", ".pdc.j2c");
-	BOOST_REQUIRE_EQUAL(frames.size(), 24U);
+	BOOST_REQUIRE_EQUAL(frames.size(), static_cast<size_t>(kLeader + 24));
 	BOOST_CHECK_EQUAL(frames[0].filename().string(), "00000000.pdc.j2c");
-	BOOST_CHECK_EQUAL(frames[23].filename().string(), "00000023.pdc.j2c");
+	BOOST_CHECK_EQUAL(frames[kLeader + 23].filename().string(), fmt::format("{:08d}.pdc.j2c", kLeader + 23));
 
-	/* Every pixel of every frame decodes to exactly the DPX's 12-bit values */
+	/* Every pixel of the first leader frame, the sync frame and every program frame decodes to exactly the DPX's 12-bit values */
+	vector<int> checked = { 0, 6 * 24 };
 	for (int f = 0; f < 24; ++f) {
+		checked.push_back(kLeader + f);
+	}
+	for (int f: checked) {
 		std::ifstream in(frames[f].string(), std::ios::binary);
 		vector<uint8_t> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 		auto const decoded = dcp::decompress_j2k(data.data(), static_cast<int64_t>(data.size()), 0);
@@ -894,8 +912,8 @@ BOOST_AUTO_TEST_CASE(dcdm_encoder_j2k_3d_reels_test)
 
 	for (auto reel: { "reel_01", "reel_02" }) {
 		/* Each eye is its own sequence in its own directory */
-		BOOST_CHECK_EQUAL(files_with(out / reel / "picture" / "left", ".pdc.j2c").size(), 24U);
-		BOOST_CHECK_EQUAL(files_with(out / reel / "picture" / "right", ".pdc.j2c").size(), 24U);
+		BOOST_CHECK_EQUAL(files_with(out / reel / "picture" / "left", ".pdc.j2c").size(), static_cast<size_t>(kLeader + 24));
+		BOOST_CHECK_EQUAL(files_with(out / reel / "picture" / "right", ".pdc.j2c").size(), static_cast<size_t>(kLeader + 24));
 		BOOST_CHECK(dcp::filesystem::exists(out / reel / "picture" / "left" / "00000000.pdc.j2c"));
 	}
 
@@ -941,6 +959,8 @@ BOOST_AUTO_TEST_CASE(dcdm_info_file_j2k_test)
 		"24 fps",
 		"2D",
 		"Reels: 1",
+		"Head leader: 192 frames",
+		"RP 428-4",
 		"5.1",
 		"L, R, C, LFE, Ls, Rs",
 		"24-bit",
@@ -969,7 +989,9 @@ BOOST_AUTO_TEST_CASE(dcdm_info_file_dpx_test)
 	auto const text = read_text(out / "DCDM_INFO.txt");
 	BOOST_CHECK(text.find("DPX") != string::npos);
 	BOOST_CHECK(text.find("SMPTE ST 268") != string::npos);
-	BOOST_CHECK(text.find("SMPTE ST 428-24") == string::npos);
+	/* DPX is not the ST 428-24 JPEG 2000 format, though the leader of ST 428-24 7 is written for it too */
+	BOOST_CHECK(text.find("SMPTE ST 2067-40") == string::npos);
+	BOOST_CHECK(text.find("Head leader: 192 frames") != string::npos);
 
 	dcp::filesystem::remove_all(out);
 }
@@ -1188,8 +1210,9 @@ BOOST_AUTO_TEST_CASE(dcdm_pcm_resample_44k_test)
 
 	/* A mono file goes to the centre channel */
 	auto const samples = read_wav24(out / "audio" / "C.wav");
-	/* One second in, one second out: 48000 samples, within a few samples of resampler delay */
-	BOOST_CHECK_MESSAGE(std::abs(static_cast<long>(samples.size()) - 48000L) <= 96, samples.size());
+	/* One second in, one second out, plus the leader and the tail: within a few samples of resampler delay */
+	auto const expected = 48000L + (kLeader + kTail) * 2000L;
+	BOOST_CHECK_MESSAGE(std::abs(static_cast<long>(samples.size()) - expected) <= 96, samples.size());
 	BOOST_CHECK(std::any_of(samples.begin(), samples.end(), [](int32_t s) { return s != 0; }));
 
 	dcp::filesystem::remove_all(out);

@@ -25,6 +25,7 @@
 #include "content_factory.h"
 #include "dcdm_audio_layout.h"
 #include "dcdm_import.h"
+#include "dcdm_leader.h"
 #include "dcp_text_track.h"
 #include "examine_content_job.h"
 #include "film.h"
@@ -136,6 +137,10 @@ DCDMImport::DCDMImport(boost::filesystem::path directory)
 			_three_d = boost::starts_with(boost::trim_copy(line.substr(12)), "3D");
 		} else if (boost::starts_with(line, "Text format:")) {
 			_interop = boost::starts_with(boost::trim_copy(line.substr(12)), "Interop");
+		} else if (boost::starts_with(line, "Head leader:")) {
+			try {
+				_leader_frames = std::stoi(boost::trim_copy(line.substr(12)));
+			} catch (...) {}
 		} else if (boost::starts_with(line, "Track:")) {
 			/* Track: <file name> = <track name> */
 			auto const equals = line.find(" = ");
@@ -283,6 +288,11 @@ DCDMImport::set_up(shared_ptr<Film> film) const
 		}
 	}
 
+	/* The head leader of the pictures and sound of each reel, and the tail pop after the sound, are not part of the film */
+	auto const rate = film->video_frame_rate();
+	auto const leader = ContentTime::from_frames(_leader_frames, rate);
+	auto const tail = ContentTime::from_frames(_leader_frames ? dcdm_tail_frames(rate) : 0, rate);
+
 	DCPTime start;
 	for (auto const& reel: _reels) {
 		DCPTime length;
@@ -291,6 +301,7 @@ DCDMImport::set_up(shared_ptr<Film> film) const
 			/* The pictures are X'Y'Z' already */
 			picture->video->unset_colour_conversion();
 			picture->set_video_frame_rate(film, film->video_frame_rate());
+			picture->set_trim_start(film, leader);
 			if (_three_d) {
 				picture->video->set_frame_type(i == 0 ? VideoFrameType::THREE_D_LEFT : VideoFrameType::THREE_D_RIGHT);
 			}
@@ -299,6 +310,8 @@ DCDMImport::set_up(shared_ptr<Film> film) const
 		}
 
 		for (auto const& sound: reel.sound) {
+			sound.content->set_trim_start(film, leader);
+			sound.content->set_trim_end(tail);
 			auto mapping = sound.content->audio->mapping();
 			mapping.make_zero();
 			mapping.set(0, sound.channel, 1);
@@ -307,6 +320,7 @@ DCDMImport::set_up(shared_ptr<Film> film) const
 		}
 
 		if (reel.atmos) {
+			reel.atmos->set_trim_start(film, leader);
 			reel.atmos->set_position(film, start);
 		}
 
