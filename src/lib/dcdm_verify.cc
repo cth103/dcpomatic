@@ -279,7 +279,7 @@ check_sound(fs::path reel, int reel_number, DCDMInfo const& info, Problems& prob
 	auto const frames = info.reel_frames[reel_number - 1];
 	auto const head = dcdm_leader_audio(rate, info.sample_rate);
 	auto const tail = dcdm_tail_audio(rate, info.sample_rate);
-	size_t const expected = 44 + 3 * (head.size() + static_cast<size_t>(samples_per_frame) * frames + tail.size());
+	size_t const expected_samples_bytes = 3 * (head.size() + static_cast<size_t>(samples_per_frame) * frames + tail.size());
 
 	for (auto const& label: info.channels) {
 		auto const path = reel / "audio" / (label + ".wav");
@@ -290,35 +290,37 @@ check_sound(fs::path reel, int reel_number, DCDMInfo const& info, Problems& prob
 		}
 		jobs.push_back(std::async(std::launch::async, [=, &problems]() {
 			auto const size = dcp::filesystem::file_size(path);
-			if (size != expected) {
-				problems.add(fmt::format("{}: {} is {} bytes, not {} (leader + {} frames + tail)", where, path.string(), size, expected, frames));
+			auto const offset = dcdm_wav_data_offset(path);
+			if (!offset || size != *offset + expected_samples_bytes) {
+				problems.add(fmt::format("{}: {} has {} bytes of sound, not {} (leader + {} frames + tail)", where, path.string(), offset ? size - *offset : size, expected_samples_bytes, frames));
 				return;
 			}
-			auto const d = read_file(path);
-			if (memcmp(d.data(), "RIFF", 4) || memcmp(d.data() + 8, "WAVEfmt ", 8) || le(d, 20, 2) != 1 || le(d, 22, 2) != 1 ||
-			    le(d, 24, 4) != static_cast<uint32_t>(info.sample_rate) || le(d, 34, 2) != 24 || memcmp(d.data() + 36, "data", 4) ||
-			    le(d, 40, 4) != size - 44) {
+			/* fmt chunk first (PCM, mono, rate, 24 bits); a bext chunk, if any, is whole; the data size is the file's */
+			auto const d = read_head(path, *offset);
+			bool const bext = d.size() >= 44 && !memcmp(d.data() + 36, "bext", 4);
+			if (d.size() < 44 || memcmp(d.data(), "RIFF", 4) || memcmp(d.data() + 8, "WAVEfmt ", 8) || le(d, 20, 2) != 1 || le(d, 22, 2) != 1 ||
+			    le(d, 24, 4) != static_cast<uint32_t>(info.sample_rate) || le(d, 34, 2) != 24 ||
+			    (bext && le(d, 40, 4) < 602) || le(d, *offset - 4, 4) != size - *offset || le(d, 4, 4) != size - 8) {
 				problems.add(fmt::format("{}: {} is not 24-bit linear PCM mono at {} Hz", where, path.string(), info.sample_rate));
 				return;
 			}
+
 			/* The leader and the tail are exactly the two-pop and tail pop of RP 428-4 5.2.4 */
-			auto sample = [&](size_t index) {
-				int32_t v = static_cast<int32_t>(le(d, 44 + 3 * index, 3));
-				return (v & 0x800000) ? v - 0x1000000 : v;
+			auto check = [&](size_t first_sample, vector<float> const& want, string const& what) {
+				fs::ifstream in(path, std::ios::binary);
+				in.seekg(static_cast<std::streamoff>(*offset + 3 * first_sample));
+				vector<uint8_t> got(3 * want.size());
+				in.read(reinterpret_cast<char*>(got.data()), got.size());
+				for (size_t i = 0; i < want.size(); ++i) {
+					int32_t v = static_cast<int32_t>(le(got, 3 * i, 3));
+					if (((v & 0x800000) ? v - 0x1000000 : v) != to_24(want[i])) {
+						problems.add(fmt::format("{}: {} differs from the {} at sample {}", where, path.string(), what, first_sample + i));
+						return;
+					}
+				}
 			};
-			for (size_t i = 0; i < head.size(); ++i) {
-				if (sample(i) != to_24(head[i])) {
-					problems.add(fmt::format("{}: {} differs from the head leader sound (two-pop 2 s before the first frame of action) at sample {}", where, path.string(), i));
-					return;
-				}
-			}
-			auto const tail_start = head.size() + static_cast<size_t>(samples_per_frame) * frames;
-			for (size_t i = 0; i < tail.size(); ++i) {
-				if (sample(tail_start + i) != to_24(tail[i])) {
-					problems.add(fmt::format("{}: {} differs from the tail pop (2 s after the start of the last frame of action) at sample {}", where, path.string(), tail_start + i));
-					return;
-				}
-			}
+			check(0, head, "head leader sound (two-pop 2 s before the first frame of action)");
+			check(head.size() + static_cast<size_t>(samples_per_frame) * frames, tail, "tail pop (2 s after the start of the last frame of action)");
 		}));
 	}
 

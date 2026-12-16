@@ -37,6 +37,7 @@
 #include "lib/job_manager.h"
 #include "lib/transcode_job.h"
 #include "lib/video_content.h"
+#include "lib/wav_writer.h"
 #include "test.h"
 #include <dcp/filesystem.h>
 #include <fmt/format.h>
@@ -134,7 +135,7 @@ BOOST_AUTO_TEST_CASE(dcdm_same_sound_tolerates_one_lsb_test)
 	/* A sample far from the header and the pops, changed by 1 and then by 2 */
 	auto const original = slurp(wav);
 	auto changed = original;
-	size_t const at = 44 + 3 * (192 * 2000 + 100);
+	size_t const at = wav_header_bytes + 3 * (192 * 2000 + 100);
 	changed[at] = static_cast<char>(changed[at] + 1);
 	auto const near = dcdm.string() + "_near.wav";
 	spit(near, changed);
@@ -188,7 +189,7 @@ BOOST_AUTO_TEST_CASE(dcdm_verify_finds_damage_test)
 	auto cut = slurp(dcdm / "audio" / "L.wav");
 	spit(dcdm / "audio" / "L.wav", cut.substr(0, cut.size() - 3));
 	auto silent = slurp(dcdm / "audio" / "R.wav");
-	std::fill(silent.begin() + 44, silent.begin() + 44 + 3 * 48000 * 8, 0);
+	std::fill(silent.begin() + wav_header_bytes, silent.begin() + wav_header_bytes + 3 * 48000 * 8, 0);
 	spit(dcdm / "audio" / "R.wav", silent);
 
 	auto const result = dcdm_verify(dcdm);

@@ -918,8 +918,9 @@ DCDMFilmEncoder::write_info() const
 	}
 	line("SMPTE ST 428-2   D-Cinema Distribution Master - Audio Characteristics");
 	line("SMPTE ST 428-12  D-Cinema Distribution Master - Audio Channel Mapping and Channel Labeling");
-	line("RP 428-4         Audio file format for a DCDM: framing and sync pops followed; NOT followed: Broadcast Wave");
-	line("                 (the WAV files are plain RIFF PCM without the bext chunk) and the file naming");
+	line("RP 428-4         Audio file format for a DCDM: framing, sync pops and Broadcast Wave (a bext chunk, EBU Tech 3285");
+	line("                 version 1, with the originator, the date and time and the coding history) followed; NOT followed:");
+	line("                 the file naming");
 	if (open_subtitles || !caption_tracks.empty()) {
 		line("SMPTE ST 428-7   D-Cinema Distribution Master - Subtitle");
 	}
