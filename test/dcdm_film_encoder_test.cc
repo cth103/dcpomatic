@@ -728,7 +728,7 @@ BOOST_AUTO_TEST_CASE(dcdm_extra_channels_written_test)
 
 	vector<std::pair<dcp::Channel, string>> const extras = {
 		{ dcp::Channel::HI, "HI" },
-		{ dcp::Channel::VI, "VI" },
+		{ dcp::Channel::VI, "VIN" },
 		{ dcp::Channel::SIGN_LANGUAGE, "SL" }
 	};
 	/* Lc and Rc are mapped too, but DCP-o-matic writes them silent in a DCP so they are not exported */

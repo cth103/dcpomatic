@@ -73,7 +73,7 @@ BOOST_AUTO_TEST_CASE(dcdm_extra_channels_test)
 	BOOST_CHECK(extras[0].first == dcp::Channel::HI);
 	BOOST_CHECK_EQUAL(extras[0].second, "HI");
 	BOOST_CHECK(extras[1].first == dcp::Channel::VI);
-	BOOST_CHECK_EQUAL(extras[1].second, "VI");
+	BOOST_CHECK_EQUAL(extras[1].second, "VIN");
 	BOOST_CHECK(extras[2].first == dcp::Channel::SIGN_LANGUAGE);
 	BOOST_CHECK_EQUAL(extras[2].second, "SL");
 
@@ -116,6 +116,8 @@ BOOST_AUTO_TEST_CASE(dcdm_labels_test)
 
 	auto const seven = dcdm_channel_labels(DCDMLayout::SEVEN_ONE);
 	BOOST_REQUIRE_EQUAL(seven.size(), 8U);
+	BOOST_CHECK_EQUAL(seven[4], "Lss");
+	BOOST_CHECK_EQUAL(seven[5], "Rss");
 	BOOST_CHECK_EQUAL(seven[6], "Lrs");
 	BOOST_CHECK_EQUAL(seven[7], "Rrs");
 }

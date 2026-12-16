@@ -304,10 +304,19 @@ BOOST_AUTO_TEST_CASE(dcdm_round_trip_71_test)
 	auto const out = boost::filesystem::path("build/test/dcdm_round_trip_71_test_dcdm");
 	export_dcdm(a, out);
 	BOOST_REQUIRE(dcp::filesystem::exists(out / "audio" / "Lrs.wav"));
+	BOOST_REQUIRE(dcp::filesystem::exists(out / "audio" / "Lss.wav"));
+	BOOST_REQUIRE(dcp::filesystem::exists(out / "audio" / "Rss.wav"));
 
 	auto b = reimport("dcdm_round_trip_71_test_b", out);
 	make_and_verify_dcp(b, ignore());
 	check_same_dcp(a, b);
+
+	/* A 7.1 DCDM written before the ST 428-12 symbols were used has Ls and Rs for the side surrounds */
+	dcp::filesystem::rename(out / "audio" / "Lss.wav", out / "audio" / "Ls.wav");
+	dcp::filesystem::rename(out / "audio" / "Rss.wav", out / "audio" / "Rs.wav");
+	auto c = reimport("dcdm_round_trip_71_test_c", out);
+	make_and_verify_dcp(c, ignore());
+	check_same_dcp(a, c);
 
 	dcp::filesystem::remove_all(out);
 }
@@ -410,7 +419,7 @@ BOOST_AUTO_TEST_CASE(dcdm_round_trip_hi_vi_captions_test)
 	auto const out = boost::filesystem::path("build/test/dcdm_round_trip_hi_vi_captions_test_dcdm");
 	export_dcdm(a, out);
 	BOOST_REQUIRE(dcp::filesystem::exists(out / "audio" / "HI.wav"));
-	BOOST_REQUIRE(dcp::filesystem::exists(out / "audio" / "VI.wav"));
+	BOOST_REQUIRE(dcp::filesystem::exists(out / "audio" / "VIN.wav"));
 	BOOST_REQUIRE(dcp::filesystem::exists(out / "captions" / "01_Catalan_CCAP.xml"));
 
 	auto b = reimport("dcdm_round_trip_hi_vi_captions_test_b", out);
@@ -427,6 +436,12 @@ BOOST_AUTO_TEST_CASE(dcdm_round_trip_hi_vi_captions_test)
 	auto c = reimport("dcdm_round_trip_hi_vi_captions_test_c", out);
 	make_and_verify_dcp(c, ignore());
 	check_same_dcp(a, c);
+
+	/* A DCDM written before the ST 428-12 symbols were used has VI for the narration */
+	dcp::filesystem::rename(out / "audio" / "VIN.wav", out / "audio" / "VI.wav");
+	auto d = reimport("dcdm_round_trip_hi_vi_captions_test_d", out);
+	make_and_verify_dcp(d, ignore());
+	check_same_dcp(a, d);
 
 	dcp::filesystem::remove_all(out);
 }

@@ -73,14 +73,18 @@ optional<dcp::Channel>
 channel_from_label(string label)
 {
 	vector<pair<dcp::Channel, string>> labels;
-	auto const names = dcdm_channel_labels(DCDMLayout::SEVEN_ONE);
-	auto const channels = dcdm_channels(DCDMLayout::SEVEN_ONE);
-	for (size_t i = 0; i < names.size(); ++i) {
-		labels.push_back({channels[i], names[i]});
+	for (auto layout: { DCDMLayout::FIVE_ONE, DCDMLayout::SEVEN_ONE }) {
+		auto const names = dcdm_channel_labels(layout);
+		auto const channels = dcdm_channels(layout);
+		for (size_t i = 0; i < names.size(); ++i) {
+			labels.push_back({channels[i], names[i]});
+		}
 	}
 	for (auto const& extra: dcdm_extra_channels({dcp::Channel::HI, dcp::Channel::VI, dcp::Channel::SIGN_LANGUAGE})) {
 		labels.push_back(extra);
 	}
+	/* DCDMs written before the ST 428-12 symbols were used call the narration channel VI */
+	labels.push_back({dcp::Channel::VI, "VI"});
 
 	for (auto const& i: labels) {
 		if (i.second == label) {
