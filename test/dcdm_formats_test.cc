@@ -254,6 +254,25 @@ BOOST_AUTO_TEST_CASE(dcdm_formats_4k_test)
 }
 
 
+/** SMPTE ST 428-1, 428-2 and 428-11 limits on what a DCDM may be */
+BOOST_AUTO_TEST_CASE(dcdm_format_problem_test)
+{
+	BOOST_CHECK(dcdm_format_problem(dcp::Size(1998, 1080), 24, 48000).empty());
+	BOOST_CHECK(dcdm_format_problem(dcp::Size(2048, 858), 120, 96000).empty());
+	BOOST_CHECK(dcdm_format_problem(dcp::Size(3996, 2160), 30, 48000).empty());
+
+	/* Sound at neither 48 nor 96kHz */
+	BOOST_CHECK(!dcdm_format_problem(dcp::Size(1998, 1080), 24, 44100).empty());
+	/* 4K only at 24, 25 and 30 fps */
+	BOOST_CHECK(!dcdm_format_problem(dcp::Size(3996, 2160), 48, 48000).empty());
+	/* No level has 23 fps */
+	BOOST_CHECK(!dcdm_format_problem(dcp::Size(1998, 1080), 23, 48000).empty());
+	/* The 1.38 container: 1485 wide at 2K, 2970 (not divisible by 4) at 4K */
+	BOOST_CHECK(!dcdm_format_problem(dcp::Size(1485, 1080), 24, 48000).empty());
+	BOOST_CHECK(!dcdm_format_problem(dcp::Size(2970, 2160), 24, 48000).empty());
+}
+
+
 BOOST_AUTO_TEST_CASE(dcdm_formats_xyz_passthrough_test)
 {
 	/* An already-XYZ master (for example PQ-coded HDR X'Y'Z') with no colour conversion

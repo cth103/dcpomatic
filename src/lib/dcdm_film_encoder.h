@@ -39,6 +39,8 @@
 #include <boost/thread/mutex.hpp>
 
 #include <dcp/atmos_frame.h>
+#include <dcp/types.h>
+#include <string>
 
 
 namespace dcp {
@@ -57,6 +59,14 @@ enum class DCDMPictureFormat
 };
 
 
+/** @return why a DCDM cannot be made with this frame size, frame rate and audio sample rate,
+ *  or an empty string if it can: the sound must be at 48kHz or 96kHz (SMPTE ST 428-2), the size
+ *  and frame rate must be one of the levels of SMPTE ST 428-1 and ST 428-11, and the width and
+ *  height divisible by 2 at 2K or 4 at 4K (ST 428-1).
+ */
+std::string dcdm_format_problem(dcp::Size size, int frame_rate, int audio_frame_rate);
+
+
 /** @class DCDMFilmEncoder
  *  @brief Export a film as a DCDM: 12-bit X'Y'Z' pictures (lossless JPEG 2000 by default, or DPX) and 24-bit mono WAVs.
  *
@@ -67,7 +77,8 @@ enum class DCDMPictureFormat
  *  Layout, per reel (in reel_NN/ when the film has more than one reel):
  *  picture/NNNNNNNN.pdc.j2c (lossless JPEG 2000, the default) or frame_NNNNNNNN.dpx
  *  (with left/ and right/ for 3D), audio/<label>.wav (the 5.1 or
- *  7.1 layout plus HI, VI and SL when they are used) and,
+ *  7.1 layout plus HI, VIN and SL when they are used, labelled as
+ *  SMPTE ST 428-12: Ls and Rs in 5.1, Lss, Rss, Lrs and Rrs in 7.1) and,
  *  if the film has Atmos, atmos.mxf with the Atmos frames that fall in the reel.
  *  Open subtitles and closed captions that are not burnt in go to
  *  subtitles/subtitles.xml and captions/NN_<track>.xml (Interop or SMPTE XML,
