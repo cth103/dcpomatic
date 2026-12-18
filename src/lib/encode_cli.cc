@@ -26,6 +26,10 @@
 #include "cross.h"
 #include "dcpomatic_log.h"
 #include "encode_server_finder.h"
+#include "dcdm_auxiliary.h"
+#include "dcdm_film_encoder.h"
+#include "dcdm_quality.h"
+#include "dcdm_verify.h"
 #include "ffmpeg_film_encoder.h"
 #include "film.h"
 #include "filter.h"
@@ -99,9 +103,16 @@ help(function <void (string)> out)
 	out("      --dump                        just dump a summary of the film's settings; don't encode\n");
 	out("                                      (deprecated - use the dump command instead)\n");
 	out("      --no-check                    don't check project's content files for changes before making the DCP\n");
-	out("      --export-format <format>      export project to a file, rather than making a DCP: specify mov or mp4\n");
-	out("      --export-filename <filename>  filename to export to with --export-format\n");
+	out("      --export-format <format>      export project to a file, rather than making a DCP: specify mov, mp4, dcdm (lossless JPEG 2000) or dcdm-dpx\n");
+	out("      --export-filename <filename>  filename to export to with --export-format (a folder for dcdm and dcdm-dpx)\n");
 	out("      --hints                       analyze film for hints before encoding and abort if any are found\n");
+	out("      --verify-dcdm <folder>        check a DCDM (pictures, sound, Atmos, text) or, if it has AUXILIAR_INFO.txt, a DCDM\n");
+	out("                                      auxiliary folder; add --dcdm-manifest <file> to check its SHA-256 manifest too\n");
+	out("      --write-dcdm-manifest <folder> write the SHA-256 manifest of a DCDM or auxiliary folder to --dcdm-manifest\n");
+	out("      --add-dcdm-version <folder>   move a DCDM export of another version of a DCDM'S picture into the auxiliary folder,\n");
+	out("                                      keeping only the files the DCDM and the folder do not have; needs --dcdm-base,\n");
+	out("                                      --dcdm-auxiliary and --dcdm-version-name\n");
+	out("      --link-dcdm-pictures <folder> replace the pictures of this DCDM that are the --dcdm-base DCDM's by hard links\n");
 	out("\ne.g.\n");
 	out(fmt::format("\n  {} -t 4 make-dcp my_great_movie\n", program_name));
 	out(fmt::format("\n  {} config grok-licence 12345ABCD\n", program_name));
@@ -290,6 +301,14 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 	bool check = true;
 	optional<string> export_format;
 	optional<boost::filesystem::path> export_filename;
+	optional<boost::filesystem::path> verify_dcdm;
+	optional<boost::filesystem::path> dcdm_manifest;
+	optional<boost::filesystem::path> add_dcdm_version;
+	optional<boost::filesystem::path> dcdm_base;
+	optional<boost::filesystem::path> dcdm_auxiliary;
+	optional<string> dcdm_version_name;
+	optional<boost::filesystem::path> link_dcdm_pictures;
+	optional<boost::filesystem::path> write_dcdm_manifest;
 	bool hints = false;
 	string command = "make-dcp";
 
@@ -317,10 +336,18 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 			{ "export-format", required_argument, 0, 'C' },
 			{ "export-filename", required_argument, 0, 'D' },
 			{ "hints", no_argument, 0, 'E' },
+			{ "verify-dcdm", required_argument, 0, 'F' },
+			{ "dcdm-manifest", required_argument, 0, 'G' },
+			{ "add-dcdm-version", required_argument, 0, 'H' },
+			{ "dcdm-base", required_argument, 0, 'I' },
+			{ "dcdm-auxiliary", required_argument, 0, 'J' },
+			{ "dcdm-version-name", required_argument, 0, 'K' },
+			{ "link-dcdm-pictures", required_argument, 0, 'L' },
+			{ "write-dcdm-manifest", required_argument, 0, 'M' },
 			{ 0, 0, 0, 0 }
 		};
 
-		int c = getopt_long(argc, argv, "vhfnrt:j:kAs:ldc:BC:D:E", long_options, &option_index);
+		int c = getopt_long(argc, argv, "vhfnrt:j:kAs:ldc:BC:D:EF:G:H:I:J:K:L:M:", long_options, &option_index);
 
 		if (c == -1) {
 			break;
@@ -378,6 +405,30 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 			break;
 		case 'E':
 			hints = true;
+			break;
+		case 'F':
+			verify_dcdm = optarg;
+			break;
+		case 'G':
+			dcdm_manifest = optarg;
+			break;
+		case 'H':
+			add_dcdm_version = optarg;
+			break;
+		case 'I':
+			dcdm_base = optarg;
+			break;
+		case 'J':
+			dcdm_auxiliary = optarg;
+			break;
+		case 'K':
+			dcdm_version_name = optarg;
+			break;
+		case 'L':
+			link_dcdm_pictures = optarg;
+			break;
+		case 'M':
+			write_dcdm_manifest = optarg;
 			break;
 		}
 	}
@@ -466,6 +517,57 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 		return {};
 	}
 
+	if (verify_dcdm) {
+		auto const result = boost::filesystem::exists(*verify_dcdm / "AUXILIAR_INFO.txt") ?
+			dcdm_verify_auxiliary(*verify_dcdm, dcdm_manifest) : dcdm_verify(*verify_dcdm, dcdm_manifest);
+		for (auto const& problem: result.problems) {
+			out(fmt::format("{}\n", problem));
+		}
+		if (!result.ok()) {
+			return fmt::format("{}: {} problem(s) in {} files checked\n", verify_dcdm->string(), result.problems.size(), result.files_checked);
+		}
+		out(fmt::format("{}: OK, {} files checked\n", verify_dcdm->string(), result.files_checked));
+		return {};
+	}
+
+	if (write_dcdm_manifest) {
+		if (!dcdm_manifest) {
+			return string{"--write-dcdm-manifest needs --dcdm-manifest, the file to write\n"};
+		}
+		try {
+			dcdm_write_manifest(*write_dcdm_manifest, *dcdm_manifest);
+		} catch (std::exception& e) {
+			return fmt::format("Cannot write the manifest: {}\n", e.what());
+		}
+		out(fmt::format("Manifest {} written\n", dcdm_manifest->string()));
+		return {};
+	}
+
+	if (add_dcdm_version) {
+		if (!dcdm_base || !dcdm_auxiliary || !dcdm_version_name) {
+			return string{"--add-dcdm-version needs --dcdm-base, --dcdm-auxiliary and --dcdm-version-name\n"};
+		}
+		try {
+			dcdm_add_version(*dcdm_base, *add_dcdm_version, *dcdm_auxiliary, *dcdm_version_name);
+		} catch (std::exception& e) {
+			return fmt::format("Cannot add the version: {}\n", e.what());
+		}
+		out(fmt::format("Version {} added to {}\n", *dcdm_version_name, dcdm_auxiliary->string()));
+		return {};
+	}
+
+	if (link_dcdm_pictures) {
+		if (!dcdm_base) {
+			return string{"--link-dcdm-pictures needs --dcdm-base\n"};
+		}
+		try {
+			out(fmt::format("{} pictures are now shared with {}\n", dcdm_link_identical_pictures(*dcdm_base, *link_dcdm_pictures), dcdm_base->string()));
+		} catch (std::exception& e) {
+			return fmt::format("Cannot link the pictures: {}\n", e.what());
+		}
+		return {};
+	}
+
 	if (config) {
 		State::override_path = *config;
 	}
@@ -503,8 +605,8 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 		return string{"Argument --export-format is required with --export-filename\n"};
 	}
 
-	if (export_format && *export_format != "mp4" && *export_format != "mov") {
-		return string{"Unrecognised export format: must be mp4 or mov\n"};
+	if (export_format && *export_format != "mp4" && *export_format != "mov" && *export_format != "dcdm" && *export_format != "dcdm-dpx") {
+		return string{"Unrecognised export format: must be mp4, mov, dcdm or dcdm-dpx\n"};
 	}
 
 	film_dir = argv[optind];
@@ -606,7 +708,23 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 
 	TranscodeJob::ChangedBehaviour const behaviour = check ? TranscodeJob::ChangedBehaviour::STOP : TranscodeJob::ChangedBehaviour::IGNORE;
 
-	if (export_format) {
+	if (export_format && (*export_format == "dcdm" || *export_format == "dcdm-dpx")) {
+		auto const quality = dcdm_source_quality(film);
+		if (!quality.ok) {
+			return fmt::format("Cannot export a DCDM: the source quality is not good enough. {}\n", quality.reason);
+		}
+		auto job = std::make_shared<TranscodeJob>(film, behaviour);
+		try {
+			job->set_encoder(
+				std::make_shared<DCDMFilmEncoder>(
+					film, job, *export_filename, *export_format == "dcdm-dpx" ? DCDMPictureFormat::DPX : DCDMPictureFormat::J2K_LOSSLESS
+					)
+				);
+		} catch (runtime_error& e) {
+			return fmt::format("Cannot export a DCDM: {}\n", e.what());
+		}
+		JobManager::instance()->add(job);
+	} else if (export_format) {
 		auto job = std::make_shared<TranscodeJob>(film, behaviour);
 		job->set_encoder(
 			std::make_shared<FFmpegFilmEncoder>(
