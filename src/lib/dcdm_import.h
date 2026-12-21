@@ -46,6 +46,8 @@ class Film;
  *  The folder has DCDM_INFO.txt and, for more than one reel, a reel_NN folder per reel; each reel has its picture
  *  (picture/ for lossless JPEG 2000, the reel folder itself for DPX, with left/ and right/ for 3D), one mono WAV
  *  per channel in audio/, perhaps atmos.mxf, and its text in subtitles/ and captions/.
+ *  Pictures and sound start with the head leader that DCDM_INFO.txt gives and the sound ends with the tail pop;
+ *  both are trimmed off.
  */
 class DCDMImport
 {
@@ -104,6 +106,8 @@ private:
 	bool _three_d = false;
 	bool _j2k = false;
 	bool _interop = false;
+	/** Frames of head leader before the first frame of action in each reel; 0 for a DCDM written without one */
+	int _leader_frames = 0;
 };
 
 
