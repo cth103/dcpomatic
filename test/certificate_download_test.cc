@@ -139,6 +139,22 @@ BOOST_AUTO_TEST_CASE(certificate_sources_errors_test)
 }
 
 
+BOOST_AUTO_TEST_CASE(certificate_download_error_hides_credentials_test)
+{
+	BOOST_CHECK_EQUAL(
+		without_url_credentials("Download failed (ftp://user:secret@ftp.example.com/SHA256/A1.crt.pem error 6)"),
+		"Download failed (ftp://ftp.example.com/SHA256/A1.crt.pem error 6)"
+		);
+	BOOST_CHECK_EQUAL(
+		without_url_credentials("a (https://u:p@a.example/x error 1) and (ftp://v:q@b.example/y error 2)"),
+		"a (https://a.example/x error 1) and (ftp://b.example/y error 2)"
+		);
+	/* Nothing to remove */
+	BOOST_CHECK_EQUAL(without_url_credentials("https://a.example/x?mail=a@b.c"), "https://a.example/x?mail=a@b.c");
+	BOOST_CHECK_EQUAL(without_url_credentials("no certificate found"), "no certificate found");
+}
+
+
 BOOST_AUTO_TEST_CASE(kdm_cli_download_certificate_errors_test)
 {
 	auto run = [](vector<string> const& args) {

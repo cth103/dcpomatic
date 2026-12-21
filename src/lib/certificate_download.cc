@@ -30,6 +30,7 @@
 #include <fmt/format.h>
 #include <boost/algorithm/string.hpp>
 #include <algorithm>
+#include <regex>
 #include <stdexcept>
 
 
@@ -239,6 +240,14 @@ certificate_sources(string maker, string serial, std::function<list<string> (str
 }
 
 
+string
+without_url_credentials(string text)
+{
+	static std::regex const credentials("(://)[^/@\\s]*@");
+	return std::regex_replace(text, credentials, "$1");
+}
+
+
 optional<string>
 download_certificate(string maker, string serial, boost::filesystem::path file)
 try
@@ -263,7 +272,7 @@ try
 		if (!error) {
 			return {};
 		}
-		errors += *error + "\n";
+		errors += without_url_credentials(*error) + "\n";
 	}
 	boost::algorithm::trim(errors);
 	return errors.empty() ? string("no certificate found") : errors;
