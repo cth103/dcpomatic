@@ -1,0 +1,98 @@
+/*
+    Copyright (C) 2026 Carl Hetherington <cth@carlh.net>
+
+    This file is part of DCP-o-matic.
+
+    DCP-o-matic is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation; either version 2 of the License, or
+    (at your option) any later version.
+
+    DCP-o-matic is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with DCP-o-matic.  If not, see <http://www.gnu.org/licenses/>.
+
+*/
+
+
+/** @file  src/lib/dcdm_auxiliary.h
+ *  @brief Several versions of one picture without storing anything twice.
+ *
+ *  A DCDM is one composition (SMPTE ST 428 defines its files, not a folder of several versions), so a new DCDM is
+ *  made only when the picture differs.  The other versions of a picture (a 5.1 mix, another language, other text)
+ *  go into an auxiliary folder beside the DCDMs, which is not a DCDM: for each version it holds only the files
+ *  that are not already, byte for byte, in the DCDM or in the folder, and AUXILIAR_INFO.txt lists, version by
+ *  version, the file to take for every channel, Atmos and text file of every reel.
+ *
+ *  Layout: <auxiliary>/<DCDM folder name>/reel_NN/{audio,atmos,text}-<version>/..., and AUXILIAR_INFO.txt.
+ */
+
+
+#ifndef DCPOMATIC_DCDM_AUXILIARY_H
+#define DCPOMATIC_DCDM_AUXILIARY_H
+
+
+#include <dcp/types.h>
+#include <boost/filesystem.hpp>
+#include <string>
+#include <vector>
+
+
+/** What DCDM_INFO.txt says about a DCDM that DCP-o-matic wrote */
+struct DCDMInfo
+{
+	std::string title;
+	bool j2k = false;
+	int leader = 0;
+	dcp::Size size;
+	int frame_rate = 0;
+	bool three_d = false;
+	/** Frames of action of each reel (the leader not counted) */
+	std::vector<int> reel_frames;
+	/** ST 428-12 labels of the WAV files in each reel's audio/ */
+	std::vector<std::string> channels;
+	int sample_rate = 0;
+	bool atmos = false;
+	bool interop = false;
+};
+
+/** @throw std::runtime_error if @param dcdm has no DCDM_INFO.txt */
+DCDMInfo dcdm_read_info(boost::filesystem::path dcdm);
+
+/** @return the reel folders of a DCDM in order: reel_NN, or the DCDM folder itself for a single reel */
+std::vector<boost::filesystem::path> dcdm_reel_directories(boost::filesystem::path dcdm);
+
+/** @return true if two DCDM WAV files have the same header and length and no sample differs by more than 1 LSB.
+ *  Encoding the same mix twice can round some samples differently by 1 LSB; that is still the same mix.
+ */
+bool dcdm_same_sound(boost::filesystem::path a, boost::filesystem::path b);
+
+/** @return true if two Atmos MXFs have the same number of frames and every frame is byte-identical
+ *  (the asset IDs may differ)
+ */
+bool dcdm_same_atmos(boost::filesystem::path a, boost::filesystem::path b);
+
+/** @return true if two text XML files are the same apart from their asset ID and issue date */
+bool dcdm_same_text(boost::filesystem::path a, boost::filesystem::path b);
+
+/** Move a version, exported as a DCDM without pictures into @param version, into @param auxiliary as a version of
+ *  the picture of @param dcdm called @param name.  Each WAV, Atmos MXF, text XML and font that is already in the
+ *  DCDM or in the auxiliary folder (by the tests above) is not stored again.  AUXILIAR_INFO.txt gets the version's
+ *  entry.  @param version is removed.
+ *  @throw std::runtime_error if the version's frame rate, head leader or reels are not the DCDM's, or the name is
+ *  already used; nothing is changed then.
+ */
+void dcdm_add_version(boost::filesystem::path dcdm, boost::filesystem::path version, boost::filesystem::path auxiliary, std::string name);
+
+/** Replace each picture file of @param other that is byte-identical to the file of the same name in @param dcdm
+ *  with a hard link to it, so that two DCDMs of almost the same picture store their common frames once.
+ *  @return the number of files that are now shared.
+ */
+int dcdm_link_identical_pictures(boost::filesystem::path dcdm, boost::filesystem::path other);
+
+
+#endif
