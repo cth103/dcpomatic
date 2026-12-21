@@ -52,8 +52,10 @@
 #include <dcp/text_image.h>
 #include <dcp/text_string.h>
 #include <dcp/openjpeg_image.h>
+#include <openjpeg.h>
 #include <fmt/format.h>
 #include <boost/date_time/posix_time/posix_time.hpp>
+#include <algorithm>
 #include <deque>
 #include <fstream>
 #include <future>
@@ -82,6 +84,31 @@ using namespace boost::placeholders;
 #endif
 
 
+string
+dcdm_format_problem(dcp::Size size, int frame_rate, int audio_frame_rate)
+{
+	/* SMPTE ST 428-2 3.2 */
+	if (audio_frame_rate != 48000 && audio_frame_rate != 96000) {
+		return fmt::format(_("A DCDM's sound must be at 48kHz or 96kHz, but this film's is at {}Hz."), audio_frame_rate);
+	}
+
+	/* SMPTE ST 428-1 Table 1, with the frame rates that ST 428-11 adds (4K only at 24, 25 and 30 fps) */
+	bool const four_k = size.width > 2048 || size.height > 1080;
+	vector<int> const rates = four_k ? vector<int>{ 24, 25, 30 } : vector<int>{ 24, 25, 30, 48, 50, 60, 96, 100, 120 };
+	if (std::find(rates.begin(), rates.end(), frame_rate) == rates.end()) {
+		return fmt::format(_("A {} DCDM cannot be at {} fps."), four_k ? "4K" : "2K", frame_rate);
+	}
+
+	/* SMPTE ST 428-1 3: width and height divisible by 2 at 2K and by 4 at 4K */
+	int const divisor = four_k ? 4 : 2;
+	if (size.width % divisor || size.height % divisor) {
+		return fmt::format(_("A {} DCDM's width and height must be divisible by {}, but this film's frame is {}x{}."), four_k ? "4K" : "2K", divisor, size.width, size.height);
+	}
+
+	return {};
+}
+
+
 static
 shared_ptr<const Film>
 check_film(shared_ptr<const Film> film)
@@ -90,6 +117,12 @@ check_film(shared_ptr<const Film> film)
 	if (!quality.ok) {
 		throw std::runtime_error(quality.reason);
 	}
+
+	auto const problem = dcdm_format_problem(film->frame_size(), film->video_frame_rate(), film->audio_frame_rate());
+	if (!problem.empty()) {
+		throw std::runtime_error(problem);
+	}
+
 	return film;
 }
 
@@ -416,11 +449,11 @@ DCDMFilmEncoder::do_go()
 				wait_for_one();
 			}
 			pending.push_back(
-				std::async(std::launch::async, [frame = video.first, path, format = _picture_format]() {
+				std::async(std::launch::async, [frame = video.first, path, format = _picture_format, video_frame_rate]() {
 					auto const xyz = DCPVideo::convert_to_xyz(frame);
 					switch (format) {
 					case DCDMPictureFormat::J2K_LOSSLESS:
-						write_lossless_j2k(path, xyz);
+						write_lossless_j2k(path, xyz, video_frame_rate);
 						break;
 					case DCDMPictureFormat::DPX:
 						write_dpx(path, to_xyz12(xyz));
@@ -788,10 +821,13 @@ DCDMFilmEncoder::write_info() const
 	line("PICTURE");
 	if (j2k) {
 		line("Format: Lossless JPEG 2000 codestreams (DCDM packed images), one file per frame: picture/NNNNNNNN.pdc.j2c");
-		line("Coding: reversible 5/3 wavelet (mathematically lossless), 5 decomposition levels, RPCL progression,");
-		line("        code-blocks 128x32, precincts 256x256 (128x128 at the lowest resolution), tile-parts by resolution, TLM");
+		auto const rsiz = dcdm_j2k_rsiz(size, rate);
+		line(fmt::format("Coding: reversible 5/3 wavelet (mathematically lossless), {}K IMF reversible profile, Mainlevel {}, Sublevel 0", (rsiz & 0x0f00) == OPJ_PROFILE_IMF_2K_R ? 2 : (rsiz & 0x0f00) == OPJ_PROFILE_IMF_4K_R ? 4 : 8, rsiz & 0x000f));
+		line("        (Rsiz, SMPTE ST 2067-40 Annex D): CPRL progression, code-blocks 32x32, precincts 256x256 (128x128 at the");
+		line("        lowest resolution), one tile-part per component, TLM");
 		line("        COM marker: SMPTE DCDM X'Y'Z' image as defined in SMPTE ST 428-1");
-		line("        The High-Throughput (HT) block coder recommended by ST 428-24 is not used (encoder limitation).");
+		line("        The High-Throughput (HT) block coder and the RPCL progression recommended by ST 428-24 are not used");
+		line("        (the encoder has no HT coder; the part 1 IMF profile requires CPRL).");
 		line("Import:  add this folder with \"Add folder...\" in DCP-o-matic to make a DCP from it; this turns on");
 		line("         \"Re-encode JPEG2000 data\", without which the lossless codestreams would be copied into the DCP unchanged.");
 	} else {
@@ -840,7 +876,8 @@ DCDMFilmEncoder::write_info() const
 	line("SMPTE ST 428-2   D-Cinema Distribution Master - Audio Characteristics");
 	line("SMPTE ST 428-12  D-Cinema Distribution Master - Audio Channel Mapping and Channel Labeling");
 	line("RP 428-4         Audio file format for a DCDM (BWF, ITU-R BR.1352): NOT followed; the WAV files are plain");
-	line("                 RIFF PCM without the bext chunk");
+	line("                 RIFF PCM without the bext chunk, named by channel label, with no head leader, two-pop or tail pop");
+	line("NOT WRITTEN: the 8 second digital head leader that ST 428-24 requires at the start of each reel");
 	if (open_subtitles || !caption_tracks.empty()) {
 		line("SMPTE ST 428-7   D-Cinema Distribution Master - Subtitle");
 	}
