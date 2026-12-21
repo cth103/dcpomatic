@@ -18,6 +18,7 @@
 
 */
 
+#include "test.h"
 #include "lib/certificate_download.h"
 #include "lib/config.h"
 #include "lib/kdm_cli.h"
@@ -141,17 +142,33 @@ BOOST_AUTO_TEST_CASE(certificate_sources_errors_test)
 
 BOOST_AUTO_TEST_CASE(certificate_download_error_hides_credentials_test)
 {
+	ConfigRestorer cr;
+	auto config = Config::instance();
+	/* Characters that a guess at where the user info ends would get wrong */
+	config->set_gdc_username("gdc user");
+	config->set_gdc_password("pa/ss@word s");
+	config->set_barco_username("barco");
+	config->set_barco_password("p@ss");
+	config->set_christie_username("christie");
+	config->set_christie_password("secret");
+
 	BOOST_CHECK_EQUAL(
-		without_url_credentials("Download failed (ftp://user:secret@ftp.example.com/SHA256/A1.crt.pem error 6)"),
-		"Download failed (ftp://ftp.example.com/SHA256/A1.crt.pem error 6)"
+		without_configured_credentials("Download failed (ftp://gdc user:pa/ss@word s@ftp.example.com/A1.crt.pem error 6)"),
+		"Download failed (ftp://ftp.example.com/A1.crt.pem error 6)"
 		);
 	BOOST_CHECK_EQUAL(
-		without_url_credentials("a (https://u:p@a.example/x error 1) and (ftp://v:q@b.example/y error 2)"),
-		"a (https://a.example/x error 1) and (ftp://b.example/y error 2)"
+		without_configured_credentials("Download failed (sftp://barco:p@ss@certificates.barco.com/x error 1)"),
+		"Download failed (sftp://certificates.barco.com/x error 1)"
 		);
-	/* Nothing to remove */
-	BOOST_CHECK_EQUAL(without_url_credentials("https://a.example/x?mail=a@b.c"), "https://a.example/x?mail=a@b.c");
-	BOOST_CHECK_EQUAL(without_url_credentials("no certificate found"), "no certificate found");
+	/* A malformed URL, with the password somewhere else */
+	BOOST_CHECK_EQUAL(without_configured_credentials("bad url secret here"), "bad url *** here");
+	BOOST_CHECK_EQUAL(without_configured_credentials("no certificate found"), "no certificate found");
+
+	/* With no password set, nothing is changed */
+	config->unset_gdc_password();
+	config->unset_barco_password();
+	config->unset_christie_password();
+	BOOST_CHECK_EQUAL(without_configured_credentials("https://a.example/x?mail=a@b.c"), "https://a.example/x?mail=a@b.c");
 }
 
 

@@ -30,8 +30,9 @@
 #include <fmt/format.h>
 #include <boost/algorithm/string.hpp>
 #include <algorithm>
-#include <regex>
 #include <stdexcept>
+#include <utility>
+#include <vector>
 
 
 using std::list;
@@ -241,10 +242,28 @@ certificate_sources(string maker, string serial, std::function<list<string> (str
 
 
 string
-without_url_credentials(string text)
+without_configured_credentials(string text)
 {
-	static std::regex const credentials("(://)[^/@\\s]*@");
-	return std::regex_replace(text, credentials, "$1");
+	auto config = Config::instance();
+	std::vector<std::pair<optional<string>, optional<string>>> const logins = {
+		{ config->gdc_username(), config->gdc_password() },
+		{ config->barco_username(), config->barco_password() },
+		{ config->christie_username(), config->christie_password() }
+	};
+
+	for (auto const& login: logins) {
+		if (login.first && login.second && !login.second->empty()) {
+			boost::algorithm::replace_all(text, fmt::format("{}:{}@", *login.first, *login.second), "");
+		}
+	}
+	/* Whatever is left of a password, if the URL was not as we wrote it */
+	for (auto const& login: logins) {
+		if (login.second && !login.second->empty()) {
+			boost::algorithm::replace_all(text, *login.second, "***");
+		}
+	}
+
+	return text;
 }
 
 
@@ -272,7 +291,7 @@ try
 		if (!error) {
 			return {};
 		}
-		errors += without_url_credentials(*error) + "\n";
+		errors += without_configured_credentials(*error) + "\n";
 	}
 	boost::algorithm::trim(errors);
 	return errors.empty() ? string("no certificate found") : errors;

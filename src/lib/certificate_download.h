@@ -81,10 +81,11 @@ std::vector<CertificateSource> certificate_sources(
 boost::optional<std::string> download_certificate(std::string maker, std::string serial, boost::filesystem::path file);
 
 
-/** @return \p text with the user name and password removed from every URL in it (the URLs of some manufacturers carry them,
- *  and a failed download reports its URL).
+/** @return \p text with the manufacturers' user names and passwords from the configuration taken out of it: the URLs
+ *  of GDC, Barco and Christie carry them, and a failed download reports its URL.  The password is put in as it is
+ *  in the URL, so it is found whatever characters it has.
  */
-std::string without_url_credentials(std::string text);
+std::string without_configured_credentials(std::string text);
 
 
 #endif
