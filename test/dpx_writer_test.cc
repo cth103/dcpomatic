@@ -104,6 +104,22 @@ BOOST_AUTO_TEST_CASE(dpx_writer_header_test)
 	/* Data offset (file header offset 4) is after the 2048-byte headers */
 	BOOST_CHECK_EQUAL(be32(d, 4), 2048U);
 	BOOST_CHECK_EQUAL(d.size(), 2048U + 4 * 2 * 3 * 2);
+
+	/* SMPTE ST 268 4.3: numbers that are not known are undefined (all bits set), not zero */
+	BOOST_CHECK_EQUAL(be32(d, 780 + 72), 0xffffffffU);
+	BOOST_CHECK_EQUAL(d[780 + 72 + 20], 0xff);
+	BOOST_CHECK_EQUAL(be32(d, 1408), 0xffffffffU);
+	BOOST_CHECK_EQUAL(be32(d, 1712), 0xffffffffU);
+	BOOST_CHECK_EQUAL(be32(d, 1724), 0xffffffffU);
+	BOOST_CHECK_EQUAL(be32(d, 1920), 0xffffffffU);
+	BOOST_CHECK_EQUAL(d[1928], 0xff);
+	/* Held count is known: each image once */
+	BOOST_CHECK_EQUAL(be32(d, 1720), 1U);
+	/* ASCII and reserved fields are cleared */
+	BOOST_CHECK_EQUAL(d[1432], 0);
+	BOOST_CHECK_EQUAL(d[1664], 0);
+	BOOST_CHECK_EQUAL(d[1764], 0);
+	BOOST_CHECK_EQUAL(d[2047], 0);
 }
 
 
