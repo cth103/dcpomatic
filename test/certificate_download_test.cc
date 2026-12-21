@@ -142,33 +142,53 @@ BOOST_AUTO_TEST_CASE(certificate_sources_errors_test)
 
 BOOST_AUTO_TEST_CASE(certificate_download_error_hides_credentials_test)
 {
-	ConfigRestorer cr;
-	auto config = Config::instance();
 	/* Characters that a guess at where the user info ends would get wrong */
-	config->set_gdc_username("gdc user");
-	config->set_gdc_password("pa/ss@word s");
-	config->set_barco_username("barco");
-	config->set_barco_password("p@ss");
-	config->set_christie_username("christie");
-	config->set_christie_password("secret");
-
+	CertificateSource gdc("ftp://", "gdc user", "pa/ss@word s", "ftp.example.com/A1.crt.pem");
 	BOOST_CHECK_EQUAL(
-		without_configured_credentials("Download failed (ftp://gdc user:pa/ss@word s@ftp.example.com/A1.crt.pem error 6)"),
+		gdc.without_credentials("Download failed (ftp://gdc user:pa/ss@word s@ftp.example.com/A1.crt.pem error 6)"),
 		"Download failed (ftp://ftp.example.com/A1.crt.pem error 6)"
 		);
-	BOOST_CHECK_EQUAL(
-		without_configured_credentials("Download failed (sftp://barco:p@ss@certificates.barco.com/x error 1)"),
-		"Download failed (sftp://certificates.barco.com/x error 1)"
-		);
 	/* A malformed URL, with the password somewhere else */
-	BOOST_CHECK_EQUAL(without_configured_credentials("bad url secret here"), "bad url *** here");
-	BOOST_CHECK_EQUAL(without_configured_credentials("no certificate found"), "no certificate found");
+	CertificateSource barco("sftp://", "barco", "secret", "certificates.barco.com/x");
+	BOOST_CHECK_EQUAL(barco.without_credentials("bad url secret here"), "bad url *** here");
+	BOOST_CHECK_EQUAL(barco.without_credentials("no certificate found"), "no certificate found");
+	/* An empty password leaves "user:@" in the URL */
+	CertificateSource empty("ftp://", "fred", "", "ftp.example.com/x");
+	BOOST_CHECK_EQUAL(
+		empty.without_credentials("Download failed (ftp://fred:@ftp.example.com/x)"),
+		"Download failed (ftp://ftp.example.com/x)"
+		);
+	/* A source with no login is left alone */
+	CertificateSource plain("https://a.example/x?mail=a@b.c");
+	BOOST_CHECK_EQUAL(plain.without_credentials("https://a.example/x?mail=a@b.c"), "https://a.example/x?mail=a@b.c");
+}
 
-	/* With no password set, nothing is changed */
-	config->unset_gdc_password();
-	config->unset_barco_password();
-	config->unset_christie_password();
-	BOOST_CHECK_EQUAL(without_configured_credentials("https://a.example/x?mail=a@b.c"), "https://a.example/x?mail=a@b.c");
+
+BOOST_AUTO_TEST_CASE(certificate_sources_carry_their_credentials_test)
+{
+	ConfigRestorer cr;
+	auto config = Config::instance();
+	config->set_gdc_username("gdc");
+	config->set_gdc_password("gdcpass");
+	config->set_barco_username("barco");
+	config->set_barco_password("barcopass");
+	config->set_christie_username("christie");
+	config->set_christie_password("christiepass");
+
+	auto check = [](string maker, string serial, string password) {
+		auto const sources = certificate_sources(maker, serial);
+		BOOST_REQUIRE(!sources.empty());
+		for (auto const& source: sources) {
+			BOOST_CHECK(!source.credentials.empty());
+			BOOST_CHECK(source.url.find(source.credentials) != string::npos);
+			BOOST_CHECK_EQUAL(source.password, password);
+			BOOST_CHECK(source.without_credentials("failed: " + source.url).find(password) == string::npos);
+		}
+	};
+
+	check("GDC", "A123456", "gdcpass");
+	check("Barco", "1234567890", "barcopass");
+	check("Christie", "123456", "christiepass");
 }
 
 

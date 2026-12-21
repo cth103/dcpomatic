@@ -185,7 +185,7 @@ certificate_sources(string maker, string serial, std::function<list<string> (str
 		if (!config->gdc_username() || !config->gdc_password()) {
 			throw runtime_error("the GDC user name and password are not set in the configuration");
 		}
-		sources.push_back({fmt::format("ftp://{}:{}@ftp.gdc-tech.com/SHA256/{}.crt.pem", *config->gdc_username(), *config->gdc_password(), serial)});
+		sources.push_back({"ftp://", *config->gdc_username(), *config->gdc_password(), fmt::format("ftp.gdc-tech.com/SHA256/{}.crt.pem", serial)});
 	} else if (maker == "barco") {
 		if (serial.length() != 10) {
 			throw runtime_error("a Barco serial number has 10 characters");
@@ -193,10 +193,10 @@ certificate_sources(string maker, string serial, std::function<list<string> (str
 		if (!config->barco_username() || !config->barco_password()) {
 			throw runtime_error("the Barco user name and password are not set in the configuration");
 		}
-		sources.push_back({fmt::format(
-			"sftp://{}:{}@certificates.barco.com/{}xxx/{}/Barco-ICMP.{}_cert.pem",
-			*config->barco_username(), *config->barco_password(), serial.substr(0, 7), serial, serial
-			)});
+		sources.push_back({
+			"sftp://", *config->barco_username(), *config->barco_password(),
+			fmt::format("certificates.barco.com/{}xxx/{}/Barco-ICMP.{}_cert.pem", serial.substr(0, 7), serial, serial)
+			});
 	} else if (maker == "christie") {
 		if (!config->christie_username() || !config->christie_password()) {
 			throw runtime_error("the Christie user name and password are not set in the configuration");
@@ -205,11 +205,11 @@ certificate_sources(string maker, string serial, std::function<list<string> (str
 			throw runtime_error("a Christie serial number has at most 12 characters");
 		}
 		serial.insert(0, 12 - serial.length(), '0');
-		auto const prefix = fmt::format(
-			"ftp://{}:{}@certificates.christiedigital.com/Certificates/", *config->christie_username(), *config->christie_password()
-			);
-		sources.push_back({fmt::format("{}F-IMB/F-IMB_{}_sha256.pem", prefix, serial), {}, true});
-		sources.push_back({fmt::format("{}IMB-S2/IMB-S2_{}_sha256.pem", prefix, serial), {}, true});
+		auto const host = string("certificates.christiedigital.com/Certificates/");
+		auto const user = *config->christie_username();
+		auto const password = *config->christie_password();
+		sources.push_back({"ftp://", user, password, fmt::format("{}F-IMB/F-IMB_{}_sha256.pem", host, serial), {}, true});
+		sources.push_back({"ftp://", user, password, fmt::format("{}IMB-S2/IMB-S2_{}_sha256.pem", host, serial), {}, true});
 	} else if (maker == "qube" || maker == "qxi" || maker == "qxpd") {
 		for (string type: {"QXI", "QXPD"}) {
 			if (maker == "qube" || boost::algorithm::to_upper_copy(maker) == type) {
@@ -242,27 +242,15 @@ certificate_sources(string maker, string serial, std::function<list<string> (str
 
 
 string
-without_configured_credentials(string text)
+CertificateSource::without_credentials(string text) const
 {
-	auto config = Config::instance();
-	std::vector<std::pair<optional<string>, optional<string>>> const logins = {
-		{ config->gdc_username(), config->gdc_password() },
-		{ config->barco_username(), config->barco_password() },
-		{ config->christie_username(), config->christie_password() }
-	};
-
-	for (auto const& login: logins) {
-		if (login.first && login.second && !login.second->empty()) {
-			boost::algorithm::replace_all(text, fmt::format("{}:{}@", *login.first, *login.second), "");
-		}
+	if (!credentials.empty()) {
+		boost::algorithm::replace_all(text, credentials, "");
 	}
-	/* Whatever is left of a password, if the URL was not as we wrote it */
-	for (auto const& login: logins) {
-		if (login.second && !login.second->empty()) {
-			boost::algorithm::replace_all(text, *login.second, "***");
-		}
+	/* Whatever is left of the password, if the URL was not as we wrote it */
+	if (!password.empty()) {
+		boost::algorithm::replace_all(text, password, "***");
 	}
-
 	return text;
 }
 
@@ -291,7 +279,7 @@ try
 		if (!error) {
 			return {};
 		}
-		errors += without_configured_credentials(*error) + "\n";
+		errors += source.without_credentials(*error) + "\n";
 	}
 	boost::algorithm::trim(errors);
 	return errors.empty() ? string("no certificate found") : errors;

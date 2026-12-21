@@ -49,11 +49,27 @@ public:
 		, chain(chain_)
 	{}
 
+	/** Make a source whose URL holds "user:password@" */
+	CertificateSource(std::string scheme, std::string user, std::string password_, std::string rest, boost::optional<std::string> zip_file_ = {}, bool chain_ = false)
+		: url(scheme + user + ":" + password_ + "@" + rest)
+		, zip_file(zip_file_)
+		, chain(chain_)
+		, credentials(user + ":" + password_ + "@")
+		, password(password_)
+	{}
+
+	/** @return text with this source's "user:password@" removed, and any other trace of its password masked */
+	std::string without_credentials(std::string text) const;
+
 	std::string url;
 	/** name of the file to take out of the ZIP file at \ref url, if it is a ZIP file */
 	boost::optional<std::string> zip_file;
 	/** true if the downloaded file is a certificate chain of which we want the leaf */
 	bool chain = false;
+	/** "user:password@" as it appears in \ref url, or empty if the URL has no login */
+	std::string credentials;
+	/** password in \ref url, or empty */
+	std::string password;
 };
 
 
@@ -79,13 +95,6 @@ std::vector<CertificateSource> certificate_sources(
  *  @return error message, or empty on success.
  */
 boost::optional<std::string> download_certificate(std::string maker, std::string serial, boost::filesystem::path file);
-
-
-/** @return \p text with the manufacturers' user names and passwords from the configuration taken out of it: the URLs
- *  of GDC, Barco and Christie carry them, and a failed download reports its URL.  The password is put in as it is
- *  in the URL, so it is found whatever characters it has.
- */
-std::string without_configured_credentials(std::string text);
 
 
 #endif
