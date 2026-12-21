@@ -49,10 +49,12 @@ public:
 		, zip_file(zip_file_)
 		, chain(chain_)
 	{
-		/* A URL with a login must be made with the constructor below, or its password would not be scrubbed from errors */
+		/* A URL with a login must be made with the constructor below, or its password would not be scrubbed from errors.
+		 * This is a best-effort check (it cannot see a "/" in a password): the constructor below is the safe way.
+		 */
 		auto const scheme_end = url.find("://");
 		auto const authority_start = scheme_end == std::string::npos ? 0 : scheme_end + 3;
-		auto const authority_end = url.find('/', authority_start);
+		auto const authority_end = url.find_first_of("/?#", authority_start);
 		if (url.substr(authority_start, authority_end == std::string::npos ? std::string::npos : authority_end - authority_start).find('@') != std::string::npos) {
 			throw std::invalid_argument("a certificate source URL with a login must be made with its credentials");
 		}

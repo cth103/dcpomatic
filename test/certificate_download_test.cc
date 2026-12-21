@@ -161,6 +161,8 @@ BOOST_AUTO_TEST_CASE(certificate_download_error_hides_credentials_test)
 	/* A source with no login is left alone */
 	CertificateSource plain("https://a.example/x?mail=a@b.c");
 	BOOST_CHECK_EQUAL(plain.without_credentials("https://a.example/x?mail=a@b.c"), "https://a.example/x?mail=a@b.c");
+	/* An "@" in the query is not a login */
+	BOOST_CHECK_NO_THROW(CertificateSource("https://a.example?mail=a@b.c"));
 	/* A login in a URL made without its credentials would never be scrubbed, so it is refused */
 	BOOST_CHECK_THROW(CertificateSource("ftp://fred:secret@ftp.example.com/x"), std::invalid_argument);
 }
