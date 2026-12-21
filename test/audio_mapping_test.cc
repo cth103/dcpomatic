@@ -220,6 +220,10 @@ BOOST_AUTO_TEST_CASE(audio_mapping_listen_to_test)
 	check(listen_to_mapping(dcp::Channel::VI, 6), dcp::Channel::VI, { static_cast<int>(dcp::Channel::CENTRE) });
 	check(listen_to_mapping(dcp::Channel::HI, 16), dcp::Channel::HI, { static_cast<int>(dcp::Channel::CENTRE) });
 	check(listen_to_mapping(dcp::Channel::VI, 1), dcp::Channel::VI, { 0 });
+
+	/* No output channels (preview sound off, or no audio device): nothing to map, and no exception */
+	auto none = listen_to_mapping(dcp::Channel::HI, 0);
+	BOOST_CHECK_EQUAL(none.output_channels(), 0);
 }
 
 

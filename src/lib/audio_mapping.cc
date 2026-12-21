@@ -336,7 +336,7 @@ listen_to_mapping(dcp::Channel channel, int output_channels)
 		mapping.set(channel, 1, 1);
 	} else if (output_channels > static_cast<int>(dcp::Channel::CENTRE)) {
 		mapping.set(channel, static_cast<int>(dcp::Channel::CENTRE), 1);
-	} else {
+	} else if (output_channels > 0) {
 		mapping.set(channel, 0, 1);
 	}
 
