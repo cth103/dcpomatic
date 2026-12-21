@@ -31,14 +31,23 @@
 #include <dcp/file.h>
 #include <boost/filesystem.hpp>
 #include <boost/optional.hpp>
+#include <cstddef>
 #include <cstdint>
+
+
+/** Bytes before the first sample of a WAV file written by WAVWriter: the RIFF and fmt chunks, the Broadcast Wave
+ *  bext chunk (RP 428-4) and the start of the data chunk.
+ */
+static constexpr size_t wav_header_bytes = 36 + 8 + 644 + 8;
 
 
 /** @class WAVWriter
  *  @brief Writes a mono, 24-bit, little-endian PCM WAV file.
  *
  *  Float samples are converted to 24-bit integers exactly as libdcp's
- *  SoundAssetWriter does (clip to +/-(1 - 2^-23), scale by 2^23, round).  The RIFF and data sizes are patched in close().
+ *  SoundAssetWriter does (clip to +/-(1 - 2^-23), scale by 2^23, round).  The file is a Broadcast Wave file, as RP 428-4
+ *  asks: its bext chunk names DCP-o-matic as the originator and holds the date and time, and the coding history.
+ *  The RIFF and data sizes are patched in close().
  */
 class WAVWriter
 {

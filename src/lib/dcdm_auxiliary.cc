@@ -177,24 +177,61 @@ same_bytes(fs::path const& a, fs::path const& b)
 }
 
 
+boost::optional<size_t>
+dcdm_wav_data_offset(fs::path path)
+{
+	fs::ifstream in(path, std::ios::binary);
+	uint8_t riff[12];
+	in.read(reinterpret_cast<char*>(riff), 12);
+	if (in.gcount() != 12 || memcmp(riff, "RIFF", 4) || memcmp(riff + 8, "WAVE", 4)) {
+		return boost::none;
+	}
+	size_t offset = 12;
+	while (true) {
+		uint8_t chunk[8];
+		in.read(reinterpret_cast<char*>(chunk), 8);
+		if (in.gcount() != 8) {
+			return boost::none;
+		}
+		uint32_t const size = chunk[4] | (chunk[5] << 8) | (chunk[6] << 16) | (static_cast<uint32_t>(chunk[7]) << 24);
+		offset += 8;
+		if (!memcmp(chunk, "data", 4)) {
+			return offset;
+		}
+		/* Chunks are padded to an even length */
+		auto const skip = static_cast<size_t>(size) + (size & 1);
+		in.seekg(static_cast<std::streamoff>(skip), std::ios::cur);
+		offset += skip;
+	}
+}
+
+
 bool
 dcdm_same_sound(fs::path a, fs::path b)
 {
-	constexpr size_t header = 44;
-	auto const size = dcp::filesystem::file_size(a);
-	if (size != dcp::filesystem::file_size(b) || size < header) {
+	auto const offset_a = dcdm_wav_data_offset(a);
+	auto const offset_b = dcdm_wav_data_offset(b);
+	if (!offset_a || !offset_b) {
+		return false;
+	}
+	auto const size_a = dcp::filesystem::file_size(a) - *offset_a;
+	if (size_a != dcp::filesystem::file_size(b) - *offset_b) {
 		return false;
 	}
 
 	fs::ifstream x(a, std::ios::binary);
 	fs::ifstream y(b, std::ios::binary);
 	vector<uint8_t> p(3 << 20), q(3 << 20);
-	x.read(reinterpret_cast<char*>(p.data()), header);
-	y.read(reinterpret_cast<char*>(q.data()), header);
-	if (memcmp(p.data(), q.data(), header) != 0) {
+
+	/* The same format: the fmt chunk is the first, at 12 (it holds the sample rate); the bext chunk's date is not compared */
+	x.read(reinterpret_cast<char*>(p.data()), 36);
+	y.read(reinterpret_cast<char*>(q.data()), 36);
+	if (memcmp(p.data() + 12, q.data() + 12, 24) != 0) {
 		return false;
 	}
 
+	x.seekg(*offset_a);
+	y.seekg(*offset_b);
 	while (x && y) {
 		x.read(reinterpret_cast<char*>(p.data()), p.size());
 		y.read(reinterpret_cast<char*>(q.data()), q.size());

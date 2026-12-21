@@ -26,6 +26,7 @@
  */
 
 
+#include "lib/wav_writer.h"
 #include "lib/config.h"
 #include "lib/content.h"
 #include "lib/content_factory.h"
@@ -187,7 +188,7 @@ check_rate(int rate, bool three_d)
 	/* 48kHz: the leader, one second of program and the tail, every frame being 48000 / rate samples */
 	auto const samples = static_cast<uintmax_t>(48000 / rate) * (leader + rate + dcdm_tail_frames(rate));
 	for (auto label: { "L", "R", "C", "LFE", "Ls", "Rs" }) {
-		BOOST_CHECK_EQUAL(dcp::filesystem::file_size(out / "audio" / (string(label) + ".wav")), 44U + samples * 3U);
+		BOOST_CHECK_EQUAL(dcp::filesystem::file_size(out / "audio" / (string(label) + ".wav")), wav_header_bytes + samples * 3U);
 	}
 
 	dcp::filesystem::remove_all(out);

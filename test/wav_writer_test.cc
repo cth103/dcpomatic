@@ -68,7 +68,7 @@ static
 int32_t
 sample24(vector<uint8_t> const& d, size_t index)
 {
-	size_t const o = 44 + index * 3;
+	size_t const o = wav_header_bytes + index * 3;
 	int32_t v = int32_t(d[o]) | (int32_t(d[o + 1]) << 8) | (int32_t(d[o + 2]) << 16);
 	if (v & 0x800000) {
 		v -= 0x1000000;
@@ -97,7 +97,7 @@ BOOST_AUTO_TEST_CASE(wav_writer_header_test)
 	}
 
 	auto const d = read_all(path);
-	BOOST_REQUIRE_EQUAL(d.size(), 44U + 300U);
+	BOOST_REQUIRE_EQUAL(d.size(), wav_header_bytes + 300U);
 	BOOST_CHECK_EQUAL(tag(d, 0), "RIFF");
 	BOOST_CHECK_EQUAL(le32(d, 4), d.size() - 8);
 	BOOST_CHECK_EQUAL(tag(d, 8), "WAVE");
@@ -109,8 +109,18 @@ BOOST_AUTO_TEST_CASE(wav_writer_header_test)
 	BOOST_CHECK_EQUAL(le32(d, 28), 48000U * 3);
 	BOOST_CHECK_EQUAL(le16(d, 32), 3);
 	BOOST_CHECK_EQUAL(le16(d, 34), 24);
-	BOOST_CHECK_EQUAL(tag(d, 36), "data");
-	BOOST_CHECK_EQUAL(le32(d, 40), 300U);
+	/* A Broadcast Wave bext chunk (EBU Tech 3285 version 1, as RP 428-4 asks) comes before the data */
+	BOOST_CHECK_EQUAL(tag(d, 36), "bext");
+	auto const bext_size = le32(d, 40);
+	BOOST_CHECK_EQUAL(bext_size, 602U + 41U);
+	BOOST_CHECK_EQUAL(string(d.begin() + 44 + 256, d.begin() + 44 + 256 + 11), "DCP-o-matic");
+	BOOST_CHECK_EQUAL(le16(d, 44 + 346), 1);
+	BOOST_CHECK_EQUAL(string(d.begin() + 44 + 602, d.begin() + 44 + 602 + 41), "A=PCM,F=48000,W=24,M=mono,T=DCP-o-matic\r\n");
+	/* The chunk is padded to an even length, so the data chunk follows 1 byte after it */
+	size_t const data = 36 + 8 + bext_size + 1;
+	BOOST_CHECK_EQUAL(tag(d, data), "data");
+	BOOST_CHECK_EQUAL(data + 8, wav_header_bytes);
+	BOOST_CHECK_EQUAL(le32(d, data + 4), 300U);
 }
 
 
@@ -126,7 +136,7 @@ BOOST_AUTO_TEST_CASE(wav_writer_samples_test)
 	}
 
 	auto const d = read_all(path);
-	BOOST_REQUIRE_EQUAL(d.size(), 44U + 12U);
+	BOOST_REQUIRE_EQUAL(d.size(), wav_header_bytes + 12U);
 	BOOST_CHECK_CLOSE(double(sample24(d, 0)), 0.0, 1.0);
 	BOOST_CHECK_EQUAL(sample24(d, 0), 0);
 	BOOST_CHECK_EQUAL(sample24(d, 1), 8388607);
@@ -148,7 +158,7 @@ BOOST_AUTO_TEST_CASE(wav_writer_clips_test)
 	}
 
 	auto const d = read_all(path);
-	BOOST_REQUIRE_EQUAL(d.size(), 44U + 9U);
+	BOOST_REQUIRE_EQUAL(d.size(), wav_header_bytes + 9U);
 	BOOST_CHECK_EQUAL(sample24(d, 0), 8388607);
 	BOOST_CHECK_EQUAL(sample24(d, 1), -8388607);
 	BOOST_CHECK_EQUAL(sample24(d, 2), 8388607);
@@ -166,7 +176,7 @@ BOOST_AUTO_TEST_CASE(wav_writer_close_in_destructor_test)
 	}
 
 	auto const d = read_all(path);
-	BOOST_REQUIRE_EQUAL(d.size(), 44U + 6U);
+	BOOST_REQUIRE_EQUAL(d.size(), wav_header_bytes + 6U);
 	BOOST_CHECK_EQUAL(le32(d, 24), 96000U);
-	BOOST_CHECK_EQUAL(le32(d, 40), 6U);
+	BOOST_CHECK_EQUAL(le32(d, wav_header_bytes - 4), 6U);
 }

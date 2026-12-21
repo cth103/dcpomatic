@@ -38,6 +38,7 @@
 
 #include <dcp/types.h>
 #include <boost/filesystem.hpp>
+#include <boost/optional.hpp>
 #include <string>
 #include <vector>
 
@@ -66,7 +67,13 @@ DCDMInfo dcdm_read_info(boost::filesystem::path dcdm);
 /** @return the reel folders of a DCDM in order: reel_NN, or the DCDM folder itself for a single reel */
 std::vector<boost::filesystem::path> dcdm_reel_directories(boost::filesystem::path dcdm);
 
-/** @return true if two DCDM WAV files have the same header and length and no sample differs by more than 1 LSB.
+/** @return where the samples of a WAV file start (after the RIFF header and each chunk before the data chunk, fmt and
+ *  bext for the files DCP-o-matic writes), or none if @param path has no data chunk.  Files from before DCP-o-matic wrote the
+ *  bext chunk have the samples at 44.
+ */
+boost::optional<size_t> dcdm_wav_data_offset(boost::filesystem::path path);
+
+/** @return true if two DCDM WAV files have the same format and length and length and no sample differs by more than 1 LSB.
  *  Encoding the same mix twice can round some samples differently by 1 LSB; that is still the same mix.
  */
 bool dcdm_same_sound(boost::filesystem::path a, boost::filesystem::path b);

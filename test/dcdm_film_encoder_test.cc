@@ -148,7 +148,7 @@ check_audio(boost::filesystem::path dir, vector<string> labels, int video_frames
 		auto const path = dir / "audio" / (label + ".wav");
 		BOOST_REQUIRE_MESSAGE(dcp::filesystem::exists(path), path.string());
 		/* 24-bit mono at 48kHz, 2000 samples per frame at 24fps */
-		BOOST_CHECK_EQUAL(dcp::filesystem::file_size(path), 44U + (kLeader + video_frames + kTail) * 2000U * 3U);
+		BOOST_CHECK_EQUAL(dcp::filesystem::file_size(path), wav_header_bytes + (kLeader + video_frames + kTail) * 2000U * 3U);
 	}
 	BOOST_CHECK_EQUAL(count_files(dir / "audio", ".wav"), static_cast<int>(labels.size()));
 }
@@ -274,7 +274,7 @@ read_wav24(boost::filesystem::path path)
 	std::ifstream in(path.string(), std::ios::binary);
 	vector<uint8_t> d((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 	vector<int32_t> samples;
-	for (size_t i = 44; i + 2 < d.size(); i += 3) {
+	for (size_t i = wav_header_bytes; i + 2 < d.size(); i += 3) {
 		int32_t v = int32_t(d[i]) | (int32_t(d[i + 1]) << 8) | (int32_t(d[i + 2]) << 16);
 		if (v & 0x800000) {
 			v -= 0x1000000;
@@ -1065,12 +1065,14 @@ BOOST_AUTO_TEST_CASE(dcdm_failed_export_marked_incomplete_test)
 	BOOST_CHECK(!dcp::filesystem::exists(out / "DCDM_INFO.txt"));
 	/* The WAVs that were started have valid headers covering what was written */
 	auto const size = dcp::filesystem::file_size(out / "audio" / "L.wav");
-	BOOST_CHECK_EQUAL((size - 44) % 3, 0U);
+	BOOST_CHECK_EQUAL((size - wav_header_bytes) % 3, 0U);
 	std::ifstream wav((out / "audio" / "L.wav").string(), std::ios::binary);
-	vector<uint8_t> header(44);
-	wav.read(reinterpret_cast<char*>(header.data()), 44);
-	uint32_t const data_size = header[40] | (header[41] << 8) | (header[42] << 16) | (header[43] << 24);
-	BOOST_CHECK_EQUAL(data_size, size - 44);
+	vector<uint8_t> header(wav_header_bytes);
+	wav.read(reinterpret_cast<char*>(header.data()), wav_header_bytes);
+	/* The size of the data chunk is the last 4 bytes of the header */
+	auto const s = wav_header_bytes - 4;
+	uint32_t const data_size = header[s] | (header[s + 1] << 8) | (header[s + 2] << 16) | (static_cast<uint32_t>(header[s + 3]) << 24);
+	BOOST_CHECK_EQUAL(data_size, size - wav_header_bytes);
 
 	auto job2 = make_shared<TranscodeJob>(film, TranscodeJob::ChangedBehaviour::IGNORE);
 	try {
