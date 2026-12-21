@@ -47,7 +47,8 @@ dcdm_extra_channels(set<dcp::Channel> used)
 {
 	pair<dcp::Channel, string> const extras[] = {
 		{ dcp::Channel::HI, "HI" },
-		{ dcp::Channel::VI, "VI" },
+		/* SMPTE ST 428-12 Table 1: VIN is the visually impaired narration symbol */
+		{ dcp::Channel::VI, "VIN" },
 		{ dcp::Channel::SIGN_LANGUAGE, "SL" }
 	};
 
@@ -64,12 +65,11 @@ dcdm_extra_channels(set<dcp::Channel> used)
 vector<string>
 dcdm_channel_labels(DCDMLayout layout)
 {
-	vector<string> labels = { "L", "R", "C", "LFE", "Ls", "Rs" };
+	/* SMPTE ST 428-12 Table 3: in 7.1DS the side surrounds are Lss and Rss, in 5.1 the surrounds are Ls and Rs */
 	if (layout == DCDMLayout::SEVEN_ONE) {
-		labels.push_back("Lrs");
-		labels.push_back("Rrs");
+		return { "L", "R", "C", "LFE", "Lss", "Rss", "Lrs", "Rrs" };
 	}
-	return labels;
+	return { "L", "R", "C", "LFE", "Ls", "Rs" };
 }
 
 
