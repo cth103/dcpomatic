@@ -194,7 +194,7 @@ BOOST_AUTO_TEST_CASE(atmos_reference_signal_audio_test)
 BOOST_AUTO_TEST_CASE(atmos_reference_signal_output_mapping_test)
 {
 	auto const centre = static_cast<int>(dcp::Channel::CENTRE);
-	auto only = [centre](AudioMapping const& mapping, vector<int> outputs) {
+	auto only = [](AudioMapping const& mapping, vector<int> outputs) {
 		for (int input = 0; input < mapping.input_channels(); ++input) {
 			for (int output = 0; output < mapping.output_channels(); ++output) {
 				auto const expected = input == centre && std::find(outputs.begin(), outputs.end(), output) != outputs.end() ? 1 : 0;
