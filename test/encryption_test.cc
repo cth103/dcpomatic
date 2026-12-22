@@ -24,6 +24,8 @@
 #include "lib/dcp_content.h"
 #include "lib/dcp_examiner.h"
 #include "lib/film.h"
+#include "lib/make_dcp.h"
+#include "lib/transcode_job.h"
 #include "test.h"
 #include <dcp/cpl.h>
 #include <dcp/dcp.h>
@@ -33,11 +35,14 @@
 #include <dcp/reel_picture_asset.h>
 #include <dcp/reel_sound_asset.h>
 #include <dcp/reel_text_asset.h>
+#include <dcp/sound_asset.h>
+#include <fmt/format.h>
 #include <boost/test/unit_test.hpp>
 
 
 using std::dynamic_pointer_cast;
 using std::make_shared;
+using std::shared_ptr;
 
 
 BOOST_AUTO_TEST_CASE (smpte_dcp_with_subtitles_can_be_decrypted)
@@ -171,3 +176,40 @@ BOOST_AUTO_TEST_CASE(encrypt_only_text)
 	BOOST_CHECK_THROW(dcp_subtitle->xml_as_string(), dcp::ProgrammingError);
 }
 
+
+
+/** @return true if the picture MXF of the DCP that was made for this film is encrypted */
+static
+bool
+picture_encrypted(shared_ptr<const Film> film)
+{
+	auto const file = find_file(film->dir(film->dcp_name()), "j2c_");
+	return dcp::MonoJ2KPictureAsset(file).encrypted();
+}
+
+
+/** Check that unencrypted assets from a DCP are not copied into a DCP that should be encrypted */
+BOOST_AUTO_TEST_CASE(unencrypted_assets_are_not_copied_into_encrypted_dcp)
+{
+	auto source = new_test_film("unencrypted_assets_are_not_copied_into_encrypted_dcp_source", content_factory("test/data/red_24_with_sine.mp4"));
+	make_dcp(source, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+
+	for (auto encrypt: { false, true }) {
+		auto film = new_test_film(
+			fmt::format("unencrypted_assets_are_not_copied_into_encrypted_dcp_{}", encrypt ? "encrypted" : "plain"),
+			{ make_shared<DCPContent>(source->dir(source->dcp_name())) }
+			);
+		film->set_reuse_behaviour(Film::ReuseBehaviour::COPY);
+		film->set_encrypt_picture(encrypt);
+		film->set_encrypt_sound(encrypt);
+		/* Check that this test is really about copying */
+		BOOST_CHECK_EQUAL(film->reusable_dcp_assets().empty(), encrypt);
+		make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
+		BOOST_REQUIRE(!wait_for_jobs());
+
+		BOOST_CHECK_EQUAL(picture_encrypted(film), encrypt);
+		auto const sound = find_file(film->dir(film->dcp_name()), "pcm_");
+		BOOST_CHECK_EQUAL(dcp::SoundAsset(sound).encrypted(), encrypt);
+	}
+}
