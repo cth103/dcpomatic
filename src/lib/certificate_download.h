@@ -32,6 +32,7 @@
 #include <boost/optional.hpp>
 #include <functional>
 #include <list>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -47,7 +48,15 @@ public:
 		: url(url_)
 		, zip_file(zip_file_)
 		, chain(chain_)
-	{}
+	{
+		/* A URL with a login must be made with the constructor below, or its password would not be scrubbed from errors */
+		auto const scheme_end = url.find("://");
+		auto const authority_start = scheme_end == std::string::npos ? 0 : scheme_end + 3;
+		auto const authority_end = url.find('/', authority_start);
+		if (url.substr(authority_start, authority_end == std::string::npos ? std::string::npos : authority_end - authority_start).find('@') != std::string::npos) {
+			throw std::invalid_argument("a certificate source URL with a login must be made with its credentials");
+		}
+	}
 
 	/** Make a source whose URL holds "user:password@" */
 	CertificateSource(std::string scheme, std::string user, std::string password_, std::string rest, boost::optional<std::string> zip_file_ = {}, bool chain_ = false)
