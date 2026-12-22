@@ -19,6 +19,7 @@
 */
 
 
+#include "audio_content.h"
 #include "content.h"
 #include "examine_content_job.h"
 #include "log.h"
@@ -31,11 +32,13 @@
 using std::shared_ptr;
 using std::string;
 using std::vector;
+using std::weak_ptr;
 
 
-ExamineContentJob::ExamineContentJob(vector<shared_ptr<Content>> content, bool tolerant)
+ExamineContentJob::ExamineContentJob(vector<shared_ptr<Content>> content, bool tolerant, weak_ptr<const Film> film)
 	: _content(std::move(content))
 	, _tolerant(tolerant)
+	, _film(std::move(film))
 {
 
 }
@@ -67,6 +70,10 @@ ExamineContentJob::run()
 	int n = 0;
 	for (auto c: _content) {
 		c->examine(shared_from_this(), _tolerant);
+		if (auto film = _film.lock()) {
+			ContentChangeSignaller cc(c.get(), AudioContentProperty::STREAMS);
+			c->prepare_for_add_to_film(film);
+		}
 		set_progress(float(n) / _content.size());
 		++n;
 	}

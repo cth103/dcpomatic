@@ -399,7 +399,7 @@ void
 ContentMenu::re_examine()
 {
 	for (auto i: _content) {
-		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{i}, false));
+		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{i}, false, _film));
 	}
 }
 
@@ -470,7 +470,7 @@ ContentMenu::kdm()
 
 	auto film = _film.lock();
 	DCPOMATIC_ASSERT(film);
-	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false));
+	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, _film));
 }
 
 void
@@ -488,7 +488,7 @@ ContentMenu::ov()
 		dcp->add_ov(dialog.path());
 		auto film = _film.lock();
 		DCPOMATIC_ASSERT(film);
-		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false));
+		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, _film));
 	}
 }
 
@@ -556,7 +556,7 @@ ContentMenu::cpl_selected(wxCommandEvent& ev)
 
 	auto film = _film.lock();
 	DCPOMATIC_ASSERT(film);
-	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false));
+	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, _film));
 }
 
 

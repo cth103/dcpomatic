@@ -160,6 +160,7 @@ def build(bld):
                  release_notes_test.cc
                  repeat_frame_test.cc
                  recover_test.cc
+                 reexamine_test.cc
                  rect_test.cc
                  reels_test.cc
                  reel_writer_test.cc

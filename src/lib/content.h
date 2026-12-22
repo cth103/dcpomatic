@@ -93,7 +93,9 @@ public:
 	 */
 	virtual void examine(std::shared_ptr<Job> job, bool tolerant);
 
-	/** Adapt anything about this content just before it's added to the given film */
+	/** Adapt anything about this content just before it's added to the given film, or after it
+	 *  has been examined again when it is already in the film.
+	 */
 	virtual void prepare_for_add_to_film(std::shared_ptr<const Film>) {}
 
 	virtual void take_settings_from(std::shared_ptr<const Content> c);
