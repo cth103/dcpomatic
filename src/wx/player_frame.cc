@@ -614,10 +614,17 @@ PlayerFrame::add_kdms(vector<boost::filesystem::path> const& paths)
 }
 
 
+bool
+PlayerFrame::playlist_position_valid() const
+{
+	return _playlist_position >= 0 && _playlist_position < static_cast<int>(_playlist.size());
+}
+
+
 void
 PlayerFrame::examine_content()
 {
-	if (_playlist_position < 0 || _playlist_position >= static_cast<int>(_playlist.size())) {
+	if (!playlist_position_valid()) {
 		return;
 	}
 
@@ -1420,7 +1427,7 @@ PlayerFrame::load_pair_playlist(vector<pair<string, optional<float>>> const& pla
 			if (kdm) {
 				try {
 					dcp->add_kdm(*kdm);
-					dcp->examine(shared_ptr<Job>(), true);
+					dcp->examine(shared_ptr<Job>(), true); /* Only in the playlist here, not in a film: nothing to set up again */
 				} catch (KDMError& e) {
 					error_dialog(this, _("Could not load KDM."));
 				}
@@ -1468,7 +1475,7 @@ PlayerFrame::take_playlist_entry()
 {
 	boost::optional<float> crop_to_ratio;
 
-	if (_playlist_position < 0 || _playlist_position >= static_cast<int>(_playlist.size())) {
+	if (!playlist_position_valid()) {
 		_film = std::make_shared<Film>(boost::none);
 	} else {
 		auto const entry = _playlist[_playlist_position];

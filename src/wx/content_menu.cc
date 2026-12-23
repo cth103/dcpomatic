@@ -400,9 +400,7 @@ ContentMenu::re_examine()
 {
 	auto film = _film.lock();
 	DCPOMATIC_ASSERT(film);
-	for (auto i: _content) {
-		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{i}, false, film));
-	}
+	JobManager::instance()->add(make_shared<ExamineContentJob>(_content, false, film));
 }
 
 

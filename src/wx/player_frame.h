@@ -133,6 +133,7 @@ private:
 	bool take_playlist_entry();
 	void prepare_to_play_film(boost::optional<float> crop_to_ratio);
 	void viewer_finished();
+	bool playlist_position_valid() const;
 
 	wxFrame* _dual_screen = nullptr;
 	bool _update_news_requested = false;
