@@ -93,10 +93,13 @@ public:
 	 */
 	virtual void examine(std::shared_ptr<Job> job, bool tolerant);
 
-	/** Adapt anything about this content just before it's added to the given film, or after it
-	 *  has been examined again when it is already in the film.
-	 */
+	/** Adapt anything about this content just before it's added to the given film */
 	virtual void prepare_for_add_to_film(std::shared_ptr<const Film>) {}
+
+	/** Examine this content again.  If it is already in @p film (if there is one), set up again
+	 *  what examination threw away, since the audio mapping and the length of still images are lost.
+	 */
+	void examine_again(std::shared_ptr<Job> job, bool tolerant, std::shared_ptr<const Film> film);
 
 	/** Set up again what examination threw away, for content that is already in the given film,
 	 *  and tell the listeners that its audio streams have changed.

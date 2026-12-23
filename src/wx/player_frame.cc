@@ -617,17 +617,14 @@ PlayerFrame::add_kdms(vector<boost::filesystem::path> const& paths)
 void
 PlayerFrame::examine_content()
 {
-	if (_playlist.empty()) {
+	if (_playlist_position < 0 || _playlist_position >= static_cast<int>(_playlist.size())) {
 		return;
 	}
 
-	auto dcp = dynamic_pointer_cast<DCPContent>(_playlist.front().first);
+	/* The film is made from the entry at _playlist_position, so examine that one */
+	auto dcp = dynamic_pointer_cast<DCPContent>(_playlist[_playlist_position].first);
 	DCPOMATIC_ASSERT(dcp);
-	dcp->examine({}, true);
-	if (_film) {
-		/* The audio mapping is lost in the examination, and the player must be told when it is back */
-		dcp->reset_after_examine(_film);
-	}
+	dcp->examine_again({}, true, _film);
 
 	/* Examining content re-creates the TextContent objects, so we must re-enable them */
 	for (auto i: dcp->text) {

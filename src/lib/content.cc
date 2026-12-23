@@ -184,6 +184,16 @@ Content::examine(shared_ptr<Job>, bool)
 
 
 void
+Content::examine_again(shared_ptr<Job> job, bool tolerant, shared_ptr<const Film> film)
+{
+	examine(job, tolerant);
+	if (film) {
+		reset_after_examine(film);
+	}
+}
+
+
+void
 Content::reset_after_examine(shared_ptr<const Film> film)
 {
 	ContentChangeSignaller cc(this, AudioContentProperty::STREAMS);

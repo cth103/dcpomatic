@@ -59,15 +59,36 @@ touch_and_reexamine(shared_ptr<Film> film, boost::filesystem::path file)
 }
 
 
-/** @return a new film holding a copy of @p source, saved as @p name in the film's folder, once it has been examined */
+/** @return the path of a file that a test film called @p name holds as @p name_in_film */
+static
+boost::filesystem::path
+test_file_path(string name, boost::filesystem::path name_in_film)
+{
+	return boost::filesystem::path("build/test") / name / name_in_film;
+}
+
+
+/** @return a new film holding a copy of @p source, saved as @p name_in_film, once it has been examined */
 static
 shared_ptr<Film>
 film_with_copied_file(string name, boost::filesystem::path source, boost::filesystem::path name_in_film)
 {
 	auto film = new_test_film(name);
-	auto const file = boost::filesystem::path("build/test") / name / name_in_film;
+	auto const file = test_file_path(name, name_in_film);
 	boost::filesystem::copy_file(source, file);
 	film->examine_and_add_content(content_factory(file));
+	BOOST_REQUIRE(!wait_for_jobs());
+	return film;
+}
+
+
+/** @return a film whose DCP is made from red_24_with_sine.mp4, so that a DCP can be examined from it */
+static
+shared_ptr<Film>
+film_with_dcp(string name)
+{
+	auto film = new_test_film(name, content_factory("test/data/red_24_with_sine.mp4"));
+	make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
 	BOOST_REQUIRE(!wait_for_jobs());
 	return film;
 }
@@ -81,17 +102,14 @@ BOOST_AUTO_TEST_CASE(reexamine_ffmpeg_test)
 	auto const mapped = film->mapped_audio_channels();
 	BOOST_REQUIRE(!mapped.empty());
 
-	touch_and_reexamine(film, boost::filesystem::path("build/test") / name / "sine.mp4");
+	touch_and_reexamine(film, test_file_path(name, "sine.mp4"));
 	BOOST_CHECK(film->mapped_audio_channels() == mapped);
 }
 
 
 BOOST_AUTO_TEST_CASE(reexamine_dcp_test)
 {
-	auto source = new_test_film("reexamine_dcp_test_source", content_factory("test/data/red_24_with_sine.mp4"));
-	make_dcp(source, TranscodeJob::ChangedBehaviour::IGNORE);
-	BOOST_REQUIRE(!wait_for_jobs());
-
+	auto source = film_with_dcp("reexamine_dcp_test_source");
 	auto const dir = source->dir(source->dcp_name());
 	auto film = new_test_film("reexamine_dcp_test", { make_shared<DCPContent>(dir) });
 
@@ -113,7 +131,7 @@ BOOST_AUTO_TEST_CASE(reexamine_still_test)
 	auto const length = film->content()[0]->video->length();
 	BOOST_REQUIRE(length > 1);
 
-	touch_and_reexamine(film, boost::filesystem::path("build/test") / name / "still.png");
+	touch_and_reexamine(film, test_file_path(name, "still.png"));
 	BOOST_CHECK_EQUAL(film->content()[0]->video->length(), length);
 }
 
@@ -124,10 +142,7 @@ BOOST_AUTO_TEST_CASE(reexamine_still_test)
  */
 BOOST_AUTO_TEST_CASE(reexamine_reset_after_examine_test)
 {
-	auto source = new_test_film("reexamine_reset_after_examine_test_source", content_factory("test/data/red_24_with_sine.mp4"));
-	make_dcp(source, TranscodeJob::ChangedBehaviour::IGNORE);
-	BOOST_REQUIRE(!wait_for_jobs());
-
+	auto source = film_with_dcp("reexamine_reset_after_examine_test_source");
 	auto dcp = make_shared<DCPContent>(source->dir(source->dcp_name()));
 	auto film = new_test_film("reexamine_reset_after_examine_test", { dcp });
 	auto const mapped = film->mapped_audio_channels();

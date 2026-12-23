@@ -66,12 +66,10 @@ ExamineContentJob::json_name() const
 void
 ExamineContentJob::run()
 {
+	auto const film = _film.lock();
 	int n = 0;
 	for (auto c: _content) {
-		c->examine(shared_from_this(), _tolerant);
-		if (auto film = _film.lock()) {
-			c->reset_after_examine(film);
-		}
+		c->examine_again(shared_from_this(), _tolerant, film);
 		set_progress(float(n) / _content.size());
 		++n;
 	}

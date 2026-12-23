@@ -398,8 +398,10 @@ ContentMenu::find_missing()
 void
 ContentMenu::re_examine()
 {
+	auto film = _film.lock();
+	DCPOMATIC_ASSERT(film);
 	for (auto i: _content) {
-		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{i}, false, _film));
+		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{i}, false, film));
 	}
 }
 
@@ -488,7 +490,7 @@ ContentMenu::ov()
 		dcp->add_ov(dialog.path());
 		auto film = _film.lock();
 		DCPOMATIC_ASSERT(film);
-		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, _film));
+		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, film));
 	}
 }
 
