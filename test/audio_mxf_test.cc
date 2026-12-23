@@ -175,7 +175,7 @@ BOOST_AUTO_TEST_CASE(audio_mxf_labelled_channels_test)
 	auto film = new_test_film("audio_mxf_labelled_channels_test");
 	auto sound = add_audio_mxf(film, write_audio_mxf("audio_mxf_labelled_channels_test_source", 8, true, { 6, 7 }));
 
-	BOOST_CHECK((sound->channels_with_sound() == std::vector<bool>{ true, true, true, true, true, true, false, false }));
+	BOOST_CHECK((sound->channels_with_sound() == std::vector<bool>{true, true, true, true, true, true, false, false}));
 	for (int i = 0; i < 6; ++i) {
 		BOOST_CHECK_MESSAGE(is_mapped(sound, i), "channel " << i);
 	}
@@ -191,7 +191,7 @@ BOOST_AUTO_TEST_CASE(audio_mxf_unlabelled_silence_test)
 	auto film = new_test_film("audio_mxf_unlabelled_silence_test");
 	auto sound = add_audio_mxf(film, write_audio_mxf("audio_mxf_unlabelled_silence_test_source", 8, false, { 3 }));
 
-	BOOST_CHECK((sound->channels_with_sound() == std::vector<bool>{ true, true, true, false, true, true, true, true }));
+	BOOST_CHECK((sound->channels_with_sound() == std::vector<bool>{true, true, true, false, true, true, true, true}));
 	BOOST_CHECK(!is_mapped(sound, 3));
 	BOOST_CHECK(is_mapped(sound, 4));
 }
@@ -203,7 +203,7 @@ BOOST_AUTO_TEST_CASE(audio_mxf_unlabelled_sound_test)
 	auto film = new_test_film("audio_mxf_unlabelled_sound_test");
 	auto sound = add_audio_mxf(film, write_audio_mxf("audio_mxf_unlabelled_sound_test_source", 8, true, { 6 }));
 
-	BOOST_CHECK((sound->channels_with_sound() == std::vector<bool>{ true, true, true, true, true, true, false, true }));
+	BOOST_CHECK((sound->channels_with_sound() == std::vector<bool>{true, true, true, true, true, true, false, true}));
 	BOOST_CHECK(is_mapped(sound, 7));
 	BOOST_CHECK(!is_mapped(sound, 6));
 }
