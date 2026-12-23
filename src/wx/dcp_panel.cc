@@ -624,8 +624,10 @@ DCPPanel::container_changed()
 
 	if (auto const container = _container->get()) {
 		auto ratios = Ratio::containers();
-		DCPOMATIC_ASSERT(*container < int(ratios.size()));
-		_film->set_container(ratios[*container]);
+		/* An entry after these is the film's own container, which setup_container() adds */
+		if (*container < int(ratios.size())) {
+			_film->set_container(ratios[*container]);
+		}
 	}
 }
 

@@ -19,6 +19,7 @@
 */
 
 
+#include "dcdm_verify.h"
 #include "job.h"
 #include <dcp/verify.h>
 
@@ -26,6 +27,7 @@
 class Content;
 
 
+/** Verify some DCPs or, if it is given just one directory that dcdm_can_verify(), a DCDM */
 class VerifyDCPJob : public Job
 {
 public:
@@ -51,15 +53,22 @@ public:
 		return _result;
 	}
 
+	/** @return what was found, if we verified a DCDM; result() is empty then */
+	boost::optional<DCDMVerification> const& dcdm_result() const {
+		return _dcdm_result;
+	}
+
 	std::vector<boost::filesystem::path> directories() const {
 		return _directories;
 	}
 
 private:
+	void verify_dcdm();
 	void update_stage(std::string s, boost::optional<boost::filesystem::path> path);
 
 	std::vector<boost::filesystem::path> _directories;
 	std::vector<dcp::DecryptedKDM> _kdms;
 	dcp::VerificationOptions _options;
 	dcp::VerificationResult _result;
+	boost::optional<DCDMVerification> _dcdm_result;
 };

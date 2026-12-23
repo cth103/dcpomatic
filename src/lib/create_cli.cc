@@ -24,6 +24,7 @@
 #include "content_factory.h"
 #include "create_cli.h"
 #include "cross.h"
+#include "dcdm_import.h"
 #include "dcp_content.h"
 #include "dcp_content_type.h"
 #include "dcpomatic_log.h"
@@ -470,14 +471,31 @@ CreateCLI::make_film(function<void (string)> error) const
 	}
 	film->set_name(_name);
 
-	if (_container_ratio) {
-		film->set_container(*_container_ratio);
-	}
+	/* Importing a DCDM sets these from the DCDM, so they are set again after it: what was asked for wins */
+	auto set_picture_and_standard = [this, film]() {
+		if (_container_ratio) {
+			film->set_container(*_container_ratio);
+		}
+		/* Atmos needs SMPTE */
+		if (_standard && !film->contains_atmos_content()) {
+			film->set_interop(*_standard == dcp::Standard::INTEROP);
+		}
+		if (_twod) {
+			film->set_three_d(false);
+		} else if (_threed) {
+			film->set_three_d(true);
+		}
+		if (_twok) {
+			film->set_resolution(Resolution::TWO_K);
+		}
+		if (_fourk) {
+			film->set_resolution(Resolution::FOUR_K);
+		}
+	};
+	set_picture_and_standard();
+
 	if (_dcp_content_type) {
 		film->set_dcp_content_type(_dcp_content_type);
-	}
-	if (_standard) {
-		film->set_interop(*_standard == dcp::Standard::INTEROP);
 	}
 	film->set_use_isdcf_name(!_no_use_isdcf_name);
 	if (_no_encrypt) {
@@ -488,17 +506,6 @@ CreateCLI::make_film(function<void (string)> error) const
 		film->set_encrypt_picture(true);
 		film->set_encrypt_sound(true);
 		film->set_encrypt_text(true);
-	}
-	if (_twod) {
-		film->set_three_d(false);
-	} else if (_threed) {
-		film->set_three_d(true);
-	}
-	if (_twok) {
-		film->set_resolution(Resolution::TWO_K);
-	}
-	if (_fourk) {
-		film->set_resolution(Resolution::FOUR_K);
 	}
 	if (_video_bit_rate) {
 		film->set_video_bit_rate(VideoEncoding::JPEG2000, *_video_bit_rate);
@@ -511,6 +518,26 @@ CreateCLI::make_film(function<void (string)> error) const
 	for (auto cli_content: content) {
 		auto const can = dcp::filesystem::canonical(cli_content.path);
 		vector<shared_ptr<::Content>> film_content_list;
+
+		auto wait_for_jobs = [jm]() {
+			while (jm->work_to_do()) {
+				dcpomatic_sleep_seconds(1);
+			}
+
+			while (signal_manager->ui_idle() > 0) {}
+		};
+
+		if (DCDMImport::valid(can)) {
+			/* The DCDM says how each of its files is used, so the options for content do not apply */
+			DCDMImport(can).examine_and_add(film);
+			wait_for_jobs();
+			set_picture_and_standard();
+			auto const& c = cli_content;
+			if (c.frame_type != VideoFrameType::TWO_D || c.auto_crop || c.fill_crop || c.colour_conversion || c.channel || c.gain || c.fade_in || c.fade_out || c.kdm || c.cpl) {
+				error(fmt::format("The content options given for {} are not used, as it is a DCDM", can.string()));
+			}
+			continue;
+		}
 
 		if (dcp::filesystem::exists(can / "ASSETMAP") || (dcp::filesystem::exists(can / "ASSETMAP.xml"))) {
 			auto dcp = make_shared<DCPContent>(can);
@@ -527,12 +554,7 @@ CreateCLI::make_film(function<void (string)> error) const
 		}
 
 		film->examine_and_add_content(film_content_list);
-
-		while (jm->work_to_do()) {
-			dcpomatic_sleep_seconds(1);
-		}
-
-		while (signal_manager->ui_idle() > 0) {}
+		wait_for_jobs();
 
 		for (auto film_content: film_content_list) {
 			if (auto video = film_content->video) {
