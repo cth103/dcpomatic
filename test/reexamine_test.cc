@@ -64,9 +64,9 @@ static
 shared_ptr<Film>
 film_with_copied_file(string name, boost::filesystem::path source, boost::filesystem::path name_in_film)
 {
+	auto film = new_test_film(name);
 	auto const file = boost::filesystem::path("build/test") / name / name_in_film;
 	boost::filesystem::copy_file(source, file);
-	auto film = new_test_film(name);
 	film->examine_and_add_content(content_factory(file));
 	BOOST_REQUIRE(!wait_for_jobs());
 	return film;
