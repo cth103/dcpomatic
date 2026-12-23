@@ -282,7 +282,7 @@ BOOST_AUTO_TEST_CASE(reuse_dcp_asset_atmos_test5)
 
 	auto film = make_atmos_dcp_from_dcp("reuse_dcp_asset_atmos_test5", input, [](shared_ptr<Film> f) {
 		f->set_reel_type(ReelType::CUSTOM);
-		f->set_custom_reel_boundaries({ dcpomatic::DCPTime::from_seconds(10), dcpomatic::DCPTime::from_seconds(20) });
+		f->set_custom_reel_boundaries({dcpomatic::DCPTime::from_seconds(10), dcpomatic::DCPTime::from_seconds(20)});
 	});
 
 	BOOST_REQUIRE(!atmos_asset_id(input, 0).empty());
