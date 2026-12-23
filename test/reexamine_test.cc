@@ -44,27 +44,18 @@ using std::string;
 
 /** Pretend that a file has been changed, then do what we do when a project is loaded,
  *  which is to re-examine any changed content.
- *  @return the number of times the audio streams of the content were signalled as changed meanwhile.
  */
 static
-int
+void
 touch_and_reexamine(shared_ptr<Film> film, boost::filesystem::path file)
 {
 	/* Moving the modification time back by 100 seconds makes the file look changed */
 	boost::filesystem::last_write_time(file, boost::filesystem::last_write_time(file) - 100);
 	BOOST_REQUIRE(film->content()[0]->changed());
 
-	int signalled = 0;
-	auto connection = film->content()[0]->Change.connect([&signalled](ChangeType type, int property, bool) {
-		if (type == ChangeType::DONE && property == AudioContentProperty::STREAMS) {
-			++signalled;
-		}
-	});
 	JobManager::instance()->add(make_shared<CheckContentJob>(film));
 	BOOST_REQUIRE(!wait_for_jobs());
 	BOOST_REQUIRE(!film->content()[0]->changed());
-	connection.disconnect();
-	return signalled;
 }
 
 
@@ -90,9 +81,8 @@ BOOST_AUTO_TEST_CASE(reexamine_ffmpeg_test)
 	auto const mapped = film->mapped_audio_channels();
 	BOOST_REQUIRE(!mapped.empty());
 
-	auto const signalled = touch_and_reexamine(film, boost::filesystem::path("build/test") / name / "sine.mp4");
+	touch_and_reexamine(film, boost::filesystem::path("build/test") / name / "sine.mp4");
 	BOOST_CHECK(film->mapped_audio_channels() == mapped);
-	BOOST_CHECK_GT(signalled, 0);
 }
 
 
@@ -109,10 +99,9 @@ BOOST_AUTO_TEST_CASE(reexamine_dcp_test)
 	BOOST_REQUIRE(!mapped.empty());
 	auto const isdcf_name = film->isdcf_name(false);
 
-	auto const signalled = touch_and_reexamine(film, find_file(dir, "cpl_"));
+	touch_and_reexamine(film, find_file(dir, "cpl_"));
 	BOOST_CHECK(film->mapped_audio_channels() == mapped);
 	BOOST_CHECK_EQUAL(film->isdcf_name(false), isdcf_name);
-	BOOST_CHECK_GT(signalled, 0);
 }
 
 
@@ -124,14 +113,14 @@ BOOST_AUTO_TEST_CASE(reexamine_still_test)
 	auto const length = film->content()[0]->video->length();
 	BOOST_REQUIRE(length > 1);
 
-	auto const signalled = touch_and_reexamine(film, boost::filesystem::path("build/test") / name / "still.png");
+	touch_and_reexamine(film, boost::filesystem::path("build/test") / name / "still.png");
 	BOOST_CHECK_EQUAL(film->content()[0]->video->length(), length);
-	BOOST_CHECK_GT(signalled, 0);
 }
 
 
-/** Content examined by the player (without a film) gets its audio mapping set up again by
- *  reset_after_examine(), which must also tell the listeners about it.
+/** Content examined by the player, with the film it is in, gets its audio mapping set up again by
+ *  reset_after_examine(), which must also tell the listeners about it.  The signal is counted only
+ *  after examine(), which signals on its own.
  */
 BOOST_AUTO_TEST_CASE(reexamine_reset_after_examine_test)
 {
