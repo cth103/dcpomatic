@@ -97,7 +97,7 @@ public:
 	virtual void prepare_for_add_to_film(std::shared_ptr<const Film>) {}
 
 	/** Examine this content again.
-	 *  @param film If not null and this content is in it, also call reset_after_examine(film).
+	 *  @param film If not null, also call reset_after_examine(film).  Callers pass the film that the content is in.
 	 */
 	void examine_again(std::shared_ptr<Job> job, bool tolerant, std::shared_ptr<const Film> film);
 
