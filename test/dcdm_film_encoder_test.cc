@@ -543,7 +543,7 @@ BOOST_AUTO_TEST_CASE(dcdm_two_exports_to_one_folder_test)
 	auto reels = new_test_film("dcdm_two_exports_to_one_folder_test_reels");
 	dpx_content(reels, "build/test/dcdm_two_exports_to_one_folder_test_src")->set_position(reels, dcpomatic::DCPTime());
 	reels->set_reel_type(ReelType::CUSTOM);
-	reels->set_custom_reel_boundaries({ dcpomatic::DCPTime::from_frames(1, 24) });
+	reels->set_custom_reel_boundaries({dcpomatic::DCPTime::from_frames(1, 24)});
 	BOOST_REQUIRE_EQUAL(reels->reels().size(), 2U);
 
 	/* Atmos arrives as soon as an encoder is made, but must not be written to the other's folder */
@@ -781,8 +781,8 @@ BOOST_AUTO_TEST_CASE(dcdm_extra_channels_written_test)
 	};
 	/* Lc and Rc are mapped too, but DCP-o-matic writes them silent in a DCP so they are not exported */
 	auto mapped = extras;
-	mapped.push_back({ dcp::Channel::LC, "Lc" });
-	mapped.push_back({ dcp::Channel::RC, "Rc" });
+	mapped.push_back({dcp::Channel::LC, "Lc"});
+	mapped.push_back({dcp::Channel::RC, "Rc"});
 	for (auto const& extra: mapped) {
 		auto sound = content_factory("test/data/L.wav")[0];
 		film->examine_and_add_content({sound});

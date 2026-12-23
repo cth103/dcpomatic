@@ -60,7 +60,6 @@
 #include <algorithm>
 #include <deque>
 #include <functional>
-#include <fstream>
 #include <future>
 #include <map>
 #include <memory>
@@ -97,7 +96,7 @@ dcdm_format_problem(dcp::Size size, int frame_rate, int audio_frame_rate)
 
 	/* SMPTE ST 428-1 Table 1, with the frame rates that ST 428-11 adds (4K only at 24, 25 and 30 fps) */
 	bool const four_k = size.width > 2048 || size.height > 1080;
-	vector<int> const rates = four_k ? vector<int>{ 24, 25, 30 } : vector<int>{ 24, 25, 30, 48, 50, 60, 96, 100, 120 };
+	vector<int> const rates = four_k ? vector<int>{24, 25, 30} : vector<int>{24, 25, 30, 48, 50, 60, 96, 100, 120};
 	if (std::find(rates.begin(), rates.end(), frame_rate) == rates.end()) {
 		return fmt::format(_("A {} DCDM cannot be at {} fps."), four_k ? "4K" : "2K", frame_rate);
 	}
@@ -173,7 +172,7 @@ channels_of(shared_ptr<const Film> film)
 
 	vector<pair<dcp::Channel, string>> out;
 	for (size_t i = 0; i < layout_channels.size(); ++i) {
-		out.push_back({ layout_channels[i], layout_labels[i] });
+		out.push_back({layout_channels[i], layout_labels[i]});
 	}
 	for (auto const& extra: dcdm_extra_channels(used)) {
 		out.push_back(extra);
@@ -255,7 +254,7 @@ DCDMFilmEncoder::atmos(shared_ptr<const dcp::AtmosFrame> frame, DCPTime time, At
 	 * only reads a little ahead, so there are few of these.
 	 */
 	if (!_atmos_started) {
-		_early_atmos.push_back({ frame, time, metadata });
+		_early_atmos.push_back({frame, time, metadata});
 		return;
 	}
 
@@ -680,7 +679,7 @@ DCDMFilmEncoder::write_text()
 			if (subs.string.empty() && subs.bitmap.empty()) {
 				return;
 			}
-			pending_texts.push_back({ subs, type, track, period });
+			pending_texts.push_back({subs, type, track, period});
 		});
 
 	if (auto job = _job.lock()) {

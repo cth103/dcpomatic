@@ -73,8 +73,11 @@ std::vector<boost::filesystem::path> dcdm_reel_directories(boost::filesystem::pa
 /** @return true if @param path has the name of a DCDM picture: a JPEG 2000 codestream or a DPX file, not hidden */
 bool dcdm_is_picture(boost::filesystem::path path);
 
-/** @return the canonical path of @param folder, which need not exist, with no slash at its end */
-boost::filesystem::path dcdm_canonical_folder(boost::filesystem::path const& folder);
+/** @return the canonical path of @param path, a file or a folder which need not exist, with no slash at its end */
+boost::filesystem::path dcdm_canonical_path(boost::filesystem::path const& path);
+
+/** @return the whole of @param path.  @throw std::exception if any of it cannot be read */
+std::string dcdm_read_file(boost::filesystem::path path);
 
 /** Write a whole file, checking every write.  @throw FileError */
 void dcdm_write_file(boost::filesystem::path path, std::string const& contents);

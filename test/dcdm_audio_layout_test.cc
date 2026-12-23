@@ -39,31 +39,31 @@ using std::set;
 
 BOOST_AUTO_TEST_CASE(dcdm_layout_51_test)
 {
-	BOOST_CHECK(dcdm_layout({ dcp::Channel::LEFT, dcp::Channel::RIGHT }) == DCDMLayout::FIVE_ONE);
-	BOOST_CHECK(dcdm_layout({ dcp::Channel::LEFT, dcp::Channel::RIGHT, dcp::Channel::CENTRE, dcp::Channel::LFE, dcp::Channel::LS, dcp::Channel::RS }) == DCDMLayout::FIVE_ONE);
+	BOOST_CHECK(dcdm_layout({dcp::Channel::LEFT, dcp::Channel::RIGHT}) == DCDMLayout::FIVE_ONE);
+	BOOST_CHECK(dcdm_layout({dcp::Channel::LEFT, dcp::Channel::RIGHT, dcp::Channel::CENTRE, dcp::Channel::LFE, dcp::Channel::LS, dcp::Channel::RS}) == DCDMLayout::FIVE_ONE);
 	BOOST_CHECK(dcdm_layout({}) == DCDMLayout::FIVE_ONE);
 }
 
 
 BOOST_AUTO_TEST_CASE(dcdm_layout_71_test)
 {
-	BOOST_CHECK(dcdm_layout({ dcp::Channel::LEFT, dcp::Channel::BSL }) == DCDMLayout::SEVEN_ONE);
-	BOOST_CHECK(dcdm_layout({ dcp::Channel::BSR }) == DCDMLayout::SEVEN_ONE);
+	BOOST_CHECK(dcdm_layout({dcp::Channel::LEFT, dcp::Channel::BSL}) == DCDMLayout::SEVEN_ONE);
+	BOOST_CHECK(dcdm_layout({dcp::Channel::BSR}) == DCDMLayout::SEVEN_ONE);
 }
 
 
 BOOST_AUTO_TEST_CASE(dcdm_layout_extras_do_not_change_layout_test)
 {
 	/* HI, VI, Lc, Rc, sign language and non-programme channels do not change the layout, and are not refused */
-	BOOST_CHECK(dcdm_layout({ dcp::Channel::LEFT, dcp::Channel::HI, dcp::Channel::VI, dcp::Channel::LC, dcp::Channel::RC, dcp::Channel::SIGN_LANGUAGE }) == DCDMLayout::FIVE_ONE);
-	BOOST_CHECK(dcdm_layout({ dcp::Channel::BSL, dcp::Channel::HI }) == DCDMLayout::SEVEN_ONE);
-	BOOST_CHECK(dcdm_layout({ dcp::Channel::LEFT, dcp::Channel::SYNC_SIGNAL }) == DCDMLayout::FIVE_ONE);
+	BOOST_CHECK(dcdm_layout({dcp::Channel::LEFT, dcp::Channel::HI, dcp::Channel::VI, dcp::Channel::LC, dcp::Channel::RC, dcp::Channel::SIGN_LANGUAGE}) == DCDMLayout::FIVE_ONE);
+	BOOST_CHECK(dcdm_layout({dcp::Channel::BSL, dcp::Channel::HI}) == DCDMLayout::SEVEN_ONE);
+	BOOST_CHECK(dcdm_layout({dcp::Channel::LEFT, dcp::Channel::SYNC_SIGNAL}) == DCDMLayout::FIVE_ONE);
 }
 
 
 BOOST_AUTO_TEST_CASE(dcdm_extra_channels_test)
 {
-	BOOST_CHECK(dcdm_extra_channels({ dcp::Channel::LEFT, dcp::Channel::BSL, dcp::Channel::SYNC_SIGNAL, dcp::Channel::LC, dcp::Channel::RC }).empty());
+	BOOST_CHECK(dcdm_extra_channels({dcp::Channel::LEFT, dcp::Channel::BSL, dcp::Channel::SYNC_SIGNAL, dcp::Channel::LC, dcp::Channel::RC}).empty());
 
 	auto const extras = dcdm_extra_channels({
 		dcp::Channel::SIGN_LANGUAGE, dcp::Channel::RC, dcp::Channel::VI, dcp::Channel::LEFT, dcp::Channel::LC, dcp::Channel::HI
@@ -77,7 +77,7 @@ BOOST_AUTO_TEST_CASE(dcdm_extra_channels_test)
 	BOOST_CHECK(extras[2].first == dcp::Channel::SIGN_LANGUAGE);
 	BOOST_CHECK_EQUAL(extras[2].second, "SL");
 
-	auto const only_vi = dcdm_extra_channels({ dcp::Channel::VI });
+	auto const only_vi = dcdm_extra_channels({dcp::Channel::VI});
 	BOOST_REQUIRE_EQUAL(only_vi.size(), 1U);
 	BOOST_CHECK(only_vi[0].first == dcp::Channel::VI);
 }

@@ -25,12 +25,12 @@
 #include "dcdm_verify.h"
 #include "wav_writer.h"
 #include <dcp/atmos_asset.h>
+#include <dcp/file.h>
 #include <dcp/filesystem.h>
 #include <fmt/format.h>
-#include <libxml++/libxml++.h>
+#include <libcxml/cxml.h>
 #include <nettle/sha2.h>
 #include <boost/algorithm/string.hpp>
-#include <boost/filesystem/fstream.hpp>
 #include <boost/regex.hpp>
 #include <boost/thread.hpp>
 #include <algorithm>
@@ -48,7 +48,6 @@
 using std::map;
 using std::string;
 using std::vector;
-namespace fs = boost::filesystem;
 
 
 namespace {
@@ -78,25 +77,20 @@ private:
 }
 
 
+/** @return @param size bytes of @param path from @param offset (see dcp::File::seek()), or fewer if there are no more
+ *  or they cannot be read.
+ */
 static
 vector<uint8_t>
-read_file(fs::path const& path)
+read_part(boost::filesystem::path const& path, int64_t offset, int whence, size_t size)
 {
-	fs::ifstream in(path, std::ios::binary);
-	return vector<uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-}
-
-
-/** Read only the first @param n bytes of @param path */
-static
-vector<uint8_t>
-read_head(fs::path const& path, size_t n)
-{
-	fs::ifstream in(path, std::ios::binary);
-	vector<uint8_t> d(n);
-	in.read(reinterpret_cast<char*>(d.data()), n);
-	d.resize(static_cast<size_t>(in.gcount()));
-	return d;
+	dcp::File file(path, "rb");
+	if (!file || file.seek(offset, whence) != 0) {
+		return {};
+	}
+	vector<uint8_t> data(size);
+	data.resize(file.read(data.data(), 1, size));
+	return data;
 }
 
 
@@ -127,20 +121,15 @@ le(vector<uint8_t> const& d, size_t o, int bytes)
 /** @return what is wrong with the main header of one JPEG 2000 codestream, or an empty string */
 static
 string
-j2k_problem(fs::path const& path, DCDMInfo const& info)
+j2k_problem(boost::filesystem::path const& path, DCDMInfo const& info)
 {
-	auto const d = read_head(path, 2048);
+	auto const d = read_part(path, 0, SEEK_SET, 2048);
 	if (d.size() < 4 || be(d, 0, 2) != 0xff4f) {
 		return "not a JPEG 2000 codestream (no SOC)";
 	}
-	{
-		fs::ifstream in(path, std::ios::binary);
-		in.seekg(-2, std::ios::end);
-		vector<uint8_t> end(2);
-		in.read(reinterpret_cast<char*>(end.data()), 2);
-		if (be(end, 0, 2) != 0xffd9) {
-			return "cut short (no EOC at the end)";
-		}
+	auto const end = read_part(path, -2, SEEK_END, 2);
+	if (end.size() < 2 || be(end, 0, 2) != 0xffd9) {
+		return "cut short (no EOC at the end)";
 	}
 
 	bool siz = false, cod = false, tlm = false;
@@ -207,9 +196,9 @@ j2k_problem(fs::path const& path, DCDMInfo const& info)
 /** @return what is wrong with the header or the length of a DPX file, or an empty string */
 static
 string
-dpx_problem(fs::path const& path)
+dpx_problem(boost::filesystem::path const& path)
 {
-	auto const head = read_head(path, 20);
+	auto const head = read_part(path, 0, SEEK_SET, 20);
 	if (head.size() < 20 || memcmp(head.data(), "SDPX", 4) != 0) {
 		return "not a DPX file";
 	}
@@ -222,11 +211,11 @@ dpx_problem(fs::path const& path)
 
 static
 void
-check_pictures(fs::path reel, int reel_number, DCDMInfo const& info, Problems& problems, std::vector<std::future<void>>& jobs, int& files)
+check_pictures(boost::filesystem::path reel, int reel_number, DCDMInfo const& info, Problems& problems, std::vector<std::future<void>>& jobs, int& files)
 {
 	auto const where = fmt::format("reel {}", reel_number);
 	auto const total = info.leader + info.reel_frames[reel_number - 1];
-	vector<fs::path> sequences;
+	vector<boost::filesystem::path> sequences;
 	if (info.three_d) {
 		sequences = { info.j2k ? reel / "picture" / "left" : reel / "left", info.j2k ? reel / "picture" / "right" : reel / "right" };
 	} else {
@@ -241,8 +230,8 @@ check_pictures(fs::path reel, int reel_number, DCDMInfo const& info, Problems& p
 
 		/* A reel's DPX pictures are beside its other files */
 		std::set<string> names;
-		for (auto const& i: fs::directory_iterator(sequence)) {
-			if (fs::is_regular_file(i.path()) && dcdm_is_picture(i.path())) {
+		for (auto const& i: dcp::filesystem::directory_iterator(sequence)) {
+			if (dcp::filesystem::is_regular_file(i.path()) && dcdm_is_picture(i.path())) {
 				names.insert(i.path().filename().string());
 			}
 		}
@@ -283,7 +272,7 @@ check_pictures(fs::path reel, int reel_number, DCDMInfo const& info, Problems& p
 
 static
 void
-check_sound(fs::path reel, int reel_number, DCDMInfo const& info, Problems& problems, std::vector<std::future<void>>& jobs, int& files)
+check_sound(boost::filesystem::path reel, int reel_number, DCDMInfo const& info, Problems& problems, std::vector<std::future<void>>& jobs, int& files)
 {
 	auto const where = fmt::format("reel {}", reel_number);
 	auto const rate = info.frame_rate;
@@ -308,7 +297,7 @@ check_sound(fs::path reel, int reel_number, DCDMInfo const& info, Problems& prob
 				return;
 			}
 			/* fmt chunk first (PCM, mono, rate, 24 bits); a bext chunk, if any, is whole; the data size is the file's */
-			auto const d = read_head(path, *offset);
+			auto const d = read_part(path, 0, SEEK_SET, *offset);
 			bool const bext = d.size() >= 44 && !memcmp(d.data() + 36, "bext", 4);
 			if (d.size() < 44 || memcmp(d.data(), "RIFF", 4) || memcmp(d.data() + 8, "WAVEfmt ", 8) || le(d, 20, 2) != 1 || le(d, 22, 2) != 1 ||
 			    le(d, 24, 4) != static_cast<uint32_t>(info.sample_rate) || le(d, 34, 2) != 24 ||
@@ -319,10 +308,11 @@ check_sound(fs::path reel, int reel_number, DCDMInfo const& info, Problems& prob
 
 			/* The leader and the tail are exactly the two-pop and tail pop of RP 428-4 5.2.4 */
 			auto check = [&](size_t first_sample, vector<float> const& want, string const& what) {
-				fs::ifstream in(path, std::ios::binary);
-				in.seekg(static_cast<std::streamoff>(*offset + 3 * first_sample));
-				vector<uint8_t> got(3 * want.size());
-				in.read(reinterpret_cast<char*>(got.data()), got.size());
+				auto const got = read_part(path, *offset + 3 * first_sample, SEEK_SET, 3 * want.size());
+				if (got.size() < 3 * want.size()) {
+					problems.add(fmt::format("{}: {} cannot be read", where, path.string()));
+					return;
+				}
 				for (size_t i = 0; i < want.size(); ++i) {
 					int32_t v = static_cast<int32_t>(le(got, 3 * i, 3));
 					if (((v & 0x800000) ? v - 0x1000000 : v) != wav_sample(want[i])) {
@@ -338,7 +328,7 @@ check_sound(fs::path reel, int reel_number, DCDMInfo const& info, Problems& prob
 
 	/* Any other WAV in audio/ is not in DCDM_INFO.txt */
 	if (dcp::filesystem::is_directory(reel / "audio")) {
-		for (auto const& i: fs::directory_iterator(reel / "audio")) {
+		for (auto const& i: dcp::filesystem::directory_iterator(reel / "audio")) {
 			auto const stem = i.path().stem().string();
 			if (i.path().extension() != ".wav" || std::find(info.channels.begin(), info.channels.end(), stem) == info.channels.end()) {
 				problems.add(fmt::format("{}: {} is not a channel of DCDM_INFO.txt", where, i.path().string()));
@@ -350,27 +340,32 @@ check_sound(fs::path reel, int reel_number, DCDMInfo const& info, Problems& prob
 
 static
 void
-check_text(fs::path reel, int reel_number, Problems& problems, int& files)
+check_text(boost::filesystem::path reel, int reel_number, Problems& problems, int& files)
 {
 	for (string kind: { "subtitles", "captions" }) {
 		if (!dcp::filesystem::is_directory(reel / kind)) {
 			continue;
 		}
-		for (auto const& i: fs::directory_iterator(reel / kind)) {
+		for (auto const& i: dcp::filesystem::directory_iterator(reel / kind)) {
 			if (i.path().extension() != ".xml") {
 				continue;
 			}
 			++files;
 			auto const where = fmt::format("reel {}: {}", reel_number, i.path().string());
+			string text;
 			try {
-				xmlpp::DomParser parser;
-				parser.parse_file(i.path().string());
+				text = dcdm_read_file(i.path());
+			} catch (std::exception& e) {
+				problems.add(fmt::format("{}: cannot be read: {}", where, e.what()));
+				continue;
+			}
+			try {
+				cxml::Document doc;
+				doc.read_string(text);
 			} catch (std::exception& e) {
 				problems.add(fmt::format("{}: not well-formed XML: {}", where, e.what()));
 				continue;
 			}
-			auto const bytes = read_file(i.path());
-			auto const text = string(bytes.begin(), bytes.end());
 			boost::regex const font("<LoadFont[^>]*URI=\"([^\"]+)\"");
 			for (auto m = boost::sregex_iterator(text.begin(), text.end(), font); m != boost::sregex_iterator(); ++m) {
 				if (!dcp::filesystem::exists(i.path().parent_path() / (*m)[1].str())) {
@@ -393,10 +388,10 @@ struct Hash
 
 /** SHA-256 of every file, once for each set of hard links (not on Windows, whose stat() does not identify a file) */
 static
-map<fs::path, Hash>
-hash_files(vector<fs::path> const& paths)
+map<boost::filesystem::path, Hash>
+hash_files(vector<boost::filesystem::path> const& paths)
 {
-	map<fs::path, Hash> out;
+	map<boost::filesystem::path, Hash> out;
 	std::mutex mutex;
 	std::map<std::pair<dev_t, ino_t>, Hash> done;
 	std::atomic<size_t> next{0};
@@ -426,24 +421,21 @@ hash_files(vector<fs::path> const& paths)
 
 			sha256_ctx ctx;
 			sha256_init(&ctx);
-			fs::ifstream in(path, std::ios::binary);
-			vector<uint8_t> buffer(1 << 22);
 			Hash h;
-			if (!in) {
-				h.error = "cannot be opened";
-			}
-			while (in) {
-				in.read(reinterpret_cast<char*>(buffer.data()), buffer.size());
-				if (in.bad()) {
-					h.error = "cannot be read";
-					break;
+			dcp::File file(path, "rb");
+			if (file) {
+				vector<uint8_t> buffer(1 << 22);
+				while (auto const read = file.read(buffer.data(), 1, buffer.size())) {
+					sha256_update(&ctx, read, buffer.data());
+					h.size += read;
 				}
-				sha256_update(&ctx, static_cast<size_t>(in.gcount()), buffer.data());
-				h.size += static_cast<uintmax_t>(in.gcount());
-			}
-			/* Some libraries take a read error for the end of the file */
-			if (h.error.empty() && h.size != dcp::filesystem::file_size(path)) {
-				h.error = "cannot be read to its end";
+				if (file.error()) {
+					h.error = "cannot be read";
+				} else if (h.size != dcp::filesystem::file_size(path)) {
+					h.error = "cannot be read to its end";
+				}
+			} else {
+				h.error = "cannot be opened";
 			}
 			uint8_t sum[SHA256_DIGEST_SIZE];
 			sha256_digest(&ctx, SHA256_DIGEST_SIZE, sum);
@@ -472,24 +464,24 @@ hash_files(vector<fs::path> const& paths)
 
 /** @return every file under @param root but @param manifest, which can be there too */
 static
-vector<fs::path>
-files_for_manifest(fs::path const& root, fs::path const& manifest)
+vector<boost::filesystem::path>
+files_for_manifest(boost::filesystem::path const& root, boost::filesystem::path const& manifest)
 {
-	vector<fs::path> paths;
+	vector<boost::filesystem::path> paths;
 	bool const exists = dcp::filesystem::exists(manifest);
-	for (auto i = fs::recursive_directory_iterator(root); i != fs::recursive_directory_iterator(); ++i) {
-		if (fs::is_regular_file(i->path()) && !(exists && fs::equivalent(i->path(), manifest))) {
-			paths.push_back(i->path());
+	for (auto const& i: dcp::filesystem::recursive_directory_iterator(root)) {
+		if (dcp::filesystem::is_regular_file(i.path()) && !(exists && boost::filesystem::equivalent(dcp::filesystem::fix_long_path(i.path()), dcp::filesystem::fix_long_path(manifest)))) {
+			paths.push_back(i.path());
 		}
 	}
 	return paths;
 }
 
 
-/** Check the files under @param root against the manifest */
+/** Check the files under @param root, a canonical path, against the manifest */
 static
 void
-check_manifest(fs::path root, fs::path manifest, Problems& problems, int& files)
+check_manifest(boost::filesystem::path root, boost::filesystem::path manifest, Problems& problems, int& files)
 {
 	if (!dcp::filesystem::exists(manifest)) {
 		problems.add(fmt::format("manifest {} does not exist", manifest.string()));
@@ -498,8 +490,12 @@ check_manifest(fs::path root, fs::path manifest, Problems& problems, int& files)
 
 	map<string, std::pair<string, uintmax_t>> listed;
 	vector<string> lines;
-	auto const bytes = read_file(manifest);
-	boost::split(lines, string(bytes.begin(), bytes.end()), boost::is_any_of("\n"));
+	try {
+		boost::split(lines, dcdm_read_file(manifest), boost::is_any_of("\n"));
+	} catch (std::exception& e) {
+		problems.add(fmt::format("manifest {} cannot be read: {}", manifest.string(), e.what()));
+		return;
+	}
 	boost::regex const line_format("^([0-9a-f]{64})  ([0-9]{1,18})  (.+)$");
 	for (auto const& line: lines) {
 		if (line.empty()) {
@@ -513,8 +509,8 @@ check_manifest(fs::path root, fs::path manifest, Problems& problems, int& files)
 		listed[m[3].str()] = { m[1].str(), std::stoull(m[2].str()) };
 	}
 
-	vector<fs::path> paths;
-	map<fs::path, string> relative;
+	vector<boost::filesystem::path> paths;
+	map<boost::filesystem::path, string> relative;
 	for (auto const& path: files_for_manifest(root, manifest)) {
 		auto const rel = path.lexically_relative(root).generic_string();
 		if (listed.count(rel)) {
@@ -545,8 +541,11 @@ check_manifest(fs::path root, fs::path manifest, Problems& problems, int& files)
 
 
 DCDMVerification
-dcdm_verify(fs::path dcdm, boost::optional<fs::path> manifest)
+dcdm_verify(boost::filesystem::path dcdm, boost::optional<boost::filesystem::path> manifest)
 {
+	/* Windows does not resolve . and .. in long paths */
+	dcdm = dcdm_canonical_path(dcdm);
+
 	Problems problems;
 	DCDMVerification result;
 
@@ -619,8 +618,10 @@ dcdm_verify(fs::path dcdm, boost::optional<fs::path> manifest)
 
 
 DCDMVerification
-dcdm_verify_auxiliary(fs::path auxiliary, boost::optional<fs::path> manifest)
+dcdm_verify_auxiliary(boost::filesystem::path auxiliary, boost::optional<boost::filesystem::path> manifest)
 {
+	auxiliary = dcdm_canonical_path(auxiliary);
+
 	Problems problems;
 	DCDMVerification result;
 
@@ -631,9 +632,13 @@ dcdm_verify_auxiliary(fs::path auxiliary, boost::optional<fs::path> manifest)
 	}
 
 	/* Every `what = path' line names a file, relative to the auxiliary folder */
-	auto const text = read_file(info);
 	vector<string> lines;
-	boost::split(lines, string(text.begin(), text.end()), boost::is_any_of("\n"));
+	try {
+		boost::split(lines, dcdm_read_file(info), boost::is_any_of("\n"));
+	} catch (std::exception& e) {
+		result.problems.push_back(fmt::format("{} cannot be read: {}", info.string(), e.what()));
+		return result;
+	}
 	std::set<string> named;
 	boost::regex const use("^    .+ = (.*)$");
 	for (auto const& line: lines) {
@@ -643,21 +648,22 @@ dcdm_verify_auxiliary(fs::path auxiliary, boost::optional<fs::path> manifest)
 				problems.add(fmt::format("AUXILIAR_INFO.txt gives no file in `{}'", boost::trim_copy(line)));
 				continue;
 			}
-			auto const path = fs::weakly_canonical(auxiliary / m[1].str());
-			named.insert(path.string());
+			auto const path = dcdm_canonical_path(auxiliary / m[1].str());
 			++result.files_checked;
-			if (!dcp::filesystem::exists(path)) {
+			if (dcp::filesystem::exists(path)) {
+				named.insert(path.string());
+			} else {
 				problems.add(fmt::format("AUXILIAR_INFO.txt names {}, which does not exist", m[1].str()));
 			}
 		}
 	}
 
-	for (auto i = fs::recursive_directory_iterator(auxiliary); i != fs::recursive_directory_iterator(); ++i) {
-		if (fs::is_regular_file(i->path()) && i->path().filename() != "AUXILIAR_INFO.txt" && !boost::starts_with(i->path().filename().string(), ".")) {
-			auto const canonical = fs::weakly_canonical(i->path()).string();
+	for (auto const& i: dcp::filesystem::recursive_directory_iterator(auxiliary)) {
+		if (dcp::filesystem::is_regular_file(i.path()) && i.path().filename() != "AUXILIAR_INFO.txt" && !boost::starts_with(i.path().filename().string(), ".")) {
+			auto const canonical = dcdm_canonical_path(i.path()).string();
 			/* A text asset's fonts are named through the file that uses them, not one by one */
-			if (!named.count(canonical) && i->path().extension() != ".ttf" && i->path().extension() != ".otf" && i->path().extension() != ".ttc") {
-				problems.add(fmt::format("{} is not named by AUXILIAR_INFO.txt", i->path().lexically_relative(auxiliary).generic_string()));
+			if (!named.count(canonical) && i.path().extension() != ".ttf" && i.path().extension() != ".otf" && i.path().extension() != ".ttc") {
+				problems.add(fmt::format("{} is not named by AUXILIAR_INFO.txt", i.path().lexically_relative(auxiliary).generic_string()));
 			}
 		}
 	}
@@ -672,7 +678,7 @@ dcdm_verify_auxiliary(fs::path auxiliary, boost::optional<fs::path> manifest)
 
 
 bool
-dcdm_can_verify(fs::path folder)
+dcdm_can_verify(boost::filesystem::path folder)
 {
 	if (dcp::filesystem::exists(folder / "ASSETMAP") || dcp::filesystem::exists(folder / "ASSETMAP.xml")) {
 		return false;
@@ -691,7 +697,7 @@ dcdm_can_verify(fs::path folder)
  */
 static
 void
-find_in(fs::path const& folder, vector<fs::path>& found)
+find_in(boost::filesystem::path const& folder, vector<boost::filesystem::path>& found)
 {
 	if (dcdm_can_verify(folder)) {
 		found.push_back(folder);
@@ -700,23 +706,23 @@ find_in(fs::path const& folder, vector<fs::path>& found)
 
 	for (auto const& i: dcp::filesystem::directory_iterator(folder)) {
 		boost::system::error_code ec;
-		if (fs::symlink_status(i.path(), ec).type() != fs::directory_file) {
+		if (boost::filesystem::symlink_status(dcp::filesystem::fix_long_path(i.path()), ec).type() != boost::filesystem::directory_file) {
 			continue;
 		}
 		try {
 			find_in(i.path(), found);
-		} catch (fs::filesystem_error&) {
+		} catch (boost::filesystem::filesystem_error&) {
 			/* A folder that we may not read */
 		}
 	}
 }
 
 
-vector<fs::path>
-dcdm_find(fs::path folder)
+vector<boost::filesystem::path>
+dcdm_find(boost::filesystem::path folder)
 {
-	vector<fs::path> found;
-	folder = dcdm_canonical_folder(folder);
+	vector<boost::filesystem::path> found;
+	folder = dcdm_canonical_path(folder);
 	if (dcp::filesystem::is_directory(folder)) {
 		find_in(folder, found);
 	}
@@ -726,14 +732,15 @@ dcdm_find(fs::path folder)
 
 
 DCDMVerification
-dcdm_verify_folder(fs::path folder, boost::optional<fs::path> manifest)
+dcdm_verify_folder(boost::filesystem::path folder, boost::optional<boost::filesystem::path> manifest)
 {
+	folder = dcdm_canonical_path(folder);
 	return dcp::filesystem::exists(folder / "AUXILIAR_INFO.txt") ? dcdm_verify_auxiliary(folder, manifest) : dcdm_verify(folder, manifest);
 }
 
 
 void
-dcdm_verify_report(vector<std::pair<fs::path, DCDMVerification>> const& results, dcp::Formatter& formatter)
+dcdm_verify_report(vector<std::pair<boost::filesystem::path, DCDMVerification>> const& results, dcp::Formatter& formatter)
 {
 	auto document = formatter.document();
 	auto body = formatter.body();
@@ -755,9 +762,13 @@ dcdm_verify_report(vector<std::pair<fs::path, DCDMVerification>> const& results,
 
 
 void
-dcdm_write_manifest(fs::path root, fs::path manifest)
+dcdm_write_manifest(boost::filesystem::path root, boost::filesystem::path manifest)
 {
+	root = dcdm_canonical_path(root);
 	auto const hashes = hash_files(files_for_manifest(root, manifest));
+	if (hashes.empty()) {
+		throw std::runtime_error(fmt::format("{} has no files to list in a manifest", root.string()));
+	}
 	map<string, string> lines;
 	for (auto const& i: hashes) {
 		if (!i.second.error.empty()) {

@@ -752,7 +752,7 @@ void save(wxWindow* parent, wxString filter, vector<shared_ptr<const VerifyDCPJo
 	auto dcdm_results = vector<std::pair<boost::filesystem::path, DCDMVerification>>();
 	for (auto job: jobs) {
 		if (auto const& dcdm = job->dcdm_result()) {
-			dcdm_results.push_back({ job->directories()[0], *dcdm });
+			dcdm_results.push_back({job->directories()[0], *dcdm});
 		} else {
 			results.push_back(job->result());
 		}

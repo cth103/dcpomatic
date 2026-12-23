@@ -329,7 +329,7 @@ private:
 				try {
 					dcp::TextFormatter formatter(log);
 					if (dcdm) {
-						dcdm_verify_report({{ path, *dcdm }}, formatter);
+						dcdm_verify_report({ {path, *dcdm} }, formatter);
 					} else {
 						dcp::verify_report({ jobs[i]->result() }, formatter);
 					}

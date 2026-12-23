@@ -191,7 +191,7 @@ BOOST_AUTO_TEST_CASE(encode_cli_export_dcdm_test)
 	dcp::filesystem::remove_all(out);
 
 	vector<string> output;
-	auto error = run({ "cli", "--export-format", "dcdm", "--export-filename", out.string(), "build/test/encode_cli_export_dcdm_test" }, output);
+	auto error = run({"cli", "--export-format", "dcdm", "--export-filename", out.string(), "build/test/encode_cli_export_dcdm_test"}, output);
 	BOOST_REQUIRE(!error);
 
 	/* Lossless JPEG 2000 is the default */
@@ -213,7 +213,7 @@ BOOST_AUTO_TEST_CASE(encode_cli_export_dcdm_dpx_test)
 	dcp::filesystem::remove_all(out);
 
 	vector<string> output;
-	auto error = run({ "cli", "--export-format", "dcdm-dpx", "--export-filename", out.string(), "build/test/encode_cli_export_dcdm_dpx_test" }, output);
+	auto error = run({"cli", "--export-format", "dcdm-dpx", "--export-filename", out.string(), "build/test/encode_cli_export_dcdm_dpx_test"}, output);
 	BOOST_REQUIRE(!error);
 
 	BOOST_CHECK(dcp::filesystem::exists(out / "frame_00000000.dpx"));
@@ -232,7 +232,7 @@ BOOST_AUTO_TEST_CASE(encode_cli_export_dcdm_low_quality_test)
 	dcp::filesystem::remove_all(out);
 
 	vector<string> output;
-	auto error = run({ "cli", "--export-format", "dcdm", "--export-filename", out.string(), "build/test/encode_cli_export_dcdm_low_quality_test" }, output);
+	auto error = run({"cli", "--export-format", "dcdm", "--export-filename", out.string(), "build/test/encode_cli_export_dcdm_low_quality_test"}, output);
 	BOOST_REQUIRE(error);
 	BOOST_CHECK_MESSAGE(error->find("10bit_video_422.mp4") != string::npos, *error);
 	BOOST_CHECK_MESSAGE(error->find("quality") != string::npos, *error);
@@ -249,19 +249,19 @@ BOOST_AUTO_TEST_CASE(encode_cli_dcdm_options_test)
 	dcp::filesystem::remove_all(out);
 
 	vector<string> output;
-	BOOST_REQUIRE(!run({ "cli", "--export-format", "dcdm", "--export-filename", out, "build/test/encode_cli_dcdm_options_test" }, output));
-	BOOST_CHECK(!run({ "cli", "--write-dcdm-manifest", out, "--dcdm-manifest", manifest }, output));
-	BOOST_CHECK(!run({ "cli", "--verify-dcdm", out, "--dcdm-manifest", manifest }, output));
+	BOOST_REQUIRE(!run({"cli", "--export-format", "dcdm", "--export-filename", out, "build/test/encode_cli_dcdm_options_test"}, output));
+	BOOST_CHECK(!run({"cli", "--write-dcdm-manifest", out, "--dcdm-manifest", manifest}, output));
+	BOOST_CHECK(!run({"cli", "--verify-dcdm", out, "--dcdm-manifest", manifest}, output));
 
 	/* Missing and conflicting options, and folders that are not DCDMs, are errors */
-	BOOST_CHECK(run({ "cli", "--write-dcdm-manifest", out }, output));
-	BOOST_CHECK(run({ "cli", "--add-dcdm-version", out }, output));
-	BOOST_CHECK(run({ "cli", "--link-dcdm-pictures", out }, output));
-	BOOST_CHECK(run({ "cli", "--verify-dcdm", out, "--write-dcdm-manifest", out, "--dcdm-manifest", manifest }, output));
-	BOOST_CHECK(run({ "cli", "--verify-dcdm", "build/test/no_such_dcdm" }, output));
+	BOOST_CHECK(run({"cli", "--write-dcdm-manifest", out}, output));
+	BOOST_CHECK(run({"cli", "--add-dcdm-version", out}, output));
+	BOOST_CHECK(run({"cli", "--link-dcdm-pictures", out}, output));
+	BOOST_CHECK(run({"cli", "--verify-dcdm", out, "--write-dcdm-manifest", out, "--dcdm-manifest", manifest}, output));
+	BOOST_CHECK(run({"cli", "--verify-dcdm", "build/test/no_such_dcdm"}, output));
 
 	dcp::filesystem::remove(dcp::filesystem::canonical(out) / "audio" / "L.wav");
-	BOOST_CHECK(run({ "cli", "--verify-dcdm", out }, output));
+	BOOST_CHECK(run({"cli", "--verify-dcdm", out}, output));
 
 	dcp::filesystem::remove_all(out);
 	dcp::filesystem::remove(manifest);
