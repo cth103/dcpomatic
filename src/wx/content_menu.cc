@@ -470,7 +470,7 @@ ContentMenu::kdm()
 
 	auto film = _film.lock();
 	DCPOMATIC_ASSERT(film);
-	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, _film));
+	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, film));
 }
 
 void
@@ -556,7 +556,7 @@ ContentMenu::cpl_selected(wxCommandEvent& ev)
 
 	auto film = _film.lock();
 	DCPOMATIC_ASSERT(film);
-	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, _film));
+	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, film));
 }
 
 

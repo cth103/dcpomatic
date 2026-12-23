@@ -98,6 +98,11 @@ public:
 	 */
 	virtual void prepare_for_add_to_film(std::shared_ptr<const Film>) {}
 
+	/** Set up again what examination threw away, for content that is already in the given film,
+	 *  and tell the listeners that its audio streams have changed.
+	 */
+	void reset_after_examine(std::shared_ptr<const Film> film);
+
 	virtual void take_settings_from(std::shared_ptr<const Content> c);
 
 	/** @return Quick one-line summary of the content, as will be presented in the

@@ -184,6 +184,14 @@ Content::examine(shared_ptr<Job>, bool)
 
 
 void
+Content::reset_after_examine(shared_ptr<const Film> film)
+{
+	ContentChangeSignaller cc(this, AudioContentProperty::STREAMS);
+	prepare_for_add_to_film(film);
+}
+
+
+void
 Content::signal_change(ChangeType c, int p)
 {
 	try {

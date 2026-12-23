@@ -19,7 +19,6 @@
 */
 
 
-#include "audio_content.h"
 #include "content.h"
 #include "examine_content_job.h"
 #include "log.h"
@@ -71,8 +70,7 @@ ExamineContentJob::run()
 	for (auto c: _content) {
 		c->examine(shared_from_this(), _tolerant);
 		if (auto film = _film.lock()) {
-			ContentChangeSignaller cc(c.get(), AudioContentProperty::STREAMS);
-			c->prepare_for_add_to_film(film);
+			c->reset_after_examine(film);
 		}
 		set_progress(float(n) / _content.size());
 		++n;
