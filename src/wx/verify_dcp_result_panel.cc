@@ -24,6 +24,7 @@
 #include "verify_dcp_result_panel.h"
 #include "wx_util.h"
 #include "lib/verify_dcp_job.h"
+#include <dcp/filesystem.h>
 #include <dcp/html_formatter.h>
 #include <dcp/text_formatter.h>
 #include <dcp/pdf_formatter.h>
@@ -261,6 +262,22 @@ VerifyDCPResultPanel::add(shared_ptr<const VerifyDCPJob> job, bool many)
 	if (job->finished_in_error() && job->error_summary() != "") {
 		/* We have an error that did not come from dcp::verify */
 		add_line(dcp::VerificationNote::Type::ERROR, std_to_wx(job->error_summary()));
+	}
+
+	if (auto const& dcdm = job->dcdm_result()) {
+		int const problems = dcdm->problems.size();
+		counts[dcp::VerificationNote::Type::ERROR] = problems;
+		for (int i = 0; i < std::min(problems, limit_per_type); ++i) {
+			add_line(dcp::VerificationNote::Type::ERROR, std_to_wx(dcdm->problems[i]));
+		}
+		if (problems > limit_per_type) {
+			add_line(dcp::VerificationNote::Type::ERROR, wxString::Format(_("%d more errors are not listed here; a saved report has them all."), problems - limit_per_type));
+		}
+		if (problems == 0) {
+			add_line(dcp::VerificationNote::Type::ERROR, _("No errors found."));
+		}
+		/* The other pages are for the checks of a DCP */
+		return counts;
 	}
 
 	/* Gather notes by code, discarding more than limit_per_type so we don't get overwhelmed if
@@ -731,12 +748,37 @@ void save(wxWindow* parent, wxString filter, vector<shared_ptr<const VerifyDCPJo
 		return;
 	}
 
-	T formatter(dialog.path());
 	auto results = std::vector<dcp::VerificationResult>();
+	auto dcdm_results = vector<std::pair<boost::filesystem::path, DCDMVerification>>();
 	for (auto job: jobs) {
-		results.push_back(job->result());
+		if (auto const& dcdm = job->dcdm_result()) {
+			dcdm_results.push_back({ job->directories()[0], *dcdm });
+		} else {
+			results.push_back(job->result());
+		}
 	}
-	dcp::verify_report(results, formatter);
+
+	auto dcdm_path = dialog.path();
+	if (!results.empty() && !dcdm_results.empty()) {
+		/* libdcp writes a whole document for the DCPs, so the DCDMs need another beside it */
+		dcdm_path = dcdm_path.parent_path() / (dcdm_path.stem().string() + "-DCDM" + dcdm_path.extension().string());
+		if (dcp::filesystem::exists(dcdm_path) &&
+		    !confirm_dialog(parent, wxString::Format(_("The report on the DCDMs goes to %s, which already exists.  Do you want to overwrite it?"), std_to_wx(dcdm_path.string())))) {
+			return;
+		}
+	}
+
+	if (!results.empty()) {
+		T formatter(dialog.path());
+		dcp::verify_report(results, formatter);
+	}
+	if (!dcdm_results.empty()) {
+		T formatter(dcdm_path);
+		dcdm_verify_report(dcdm_results, formatter);
+		if (!results.empty()) {
+			message_dialog(parent, wxString::Format(_("The report on the DCDMs is in %s"), std_to_wx(dcdm_path.string())));
+		}
+	}
 }
 
 

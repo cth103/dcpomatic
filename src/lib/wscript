@@ -71,6 +71,7 @@ sources = """
           datasat_ap2x.cc
           dcdm_audio_layout.cc
           dcdm_auxiliary.cc
+          dcdm_cli.cc
           dcp_content.cc
           dcp_content_type.cc
           dcdm_quality.cc

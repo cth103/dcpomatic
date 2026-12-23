@@ -238,3 +238,31 @@ BOOST_AUTO_TEST_CASE(encode_cli_export_dcdm_low_quality_test)
 	BOOST_CHECK_MESSAGE(error->find("quality") != string::npos, *error);
 	BOOST_CHECK(!dcp::filesystem::exists(out));
 }
+
+
+/** The options that check and arrange DCDMs */
+BOOST_AUTO_TEST_CASE(encode_cli_dcdm_options_test)
+{
+	make_dcdm_source_film("encode_cli_dcdm_options_test");
+	string const out = "build/test/encode_cli_dcdm_options_test_out";
+	string const manifest = "build/test/encode_cli_dcdm_options_test_manifest.txt";
+	dcp::filesystem::remove_all(out);
+
+	vector<string> output;
+	BOOST_REQUIRE(!run({ "cli", "--export-format", "dcdm", "--export-filename", out, "build/test/encode_cli_dcdm_options_test" }, output));
+	BOOST_CHECK(!run({ "cli", "--write-dcdm-manifest", out, "--dcdm-manifest", manifest }, output));
+	BOOST_CHECK(!run({ "cli", "--verify-dcdm", out, "--dcdm-manifest", manifest }, output));
+
+	/* Missing and conflicting options, and folders that are not DCDMs, are errors */
+	BOOST_CHECK(run({ "cli", "--write-dcdm-manifest", out }, output));
+	BOOST_CHECK(run({ "cli", "--add-dcdm-version", out }, output));
+	BOOST_CHECK(run({ "cli", "--link-dcdm-pictures", out }, output));
+	BOOST_CHECK(run({ "cli", "--verify-dcdm", out, "--write-dcdm-manifest", out, "--dcdm-manifest", manifest }, output));
+	BOOST_CHECK(run({ "cli", "--verify-dcdm", "build/test/no_such_dcdm" }, output));
+
+	dcp::filesystem::remove(dcp::filesystem::canonical(out) / "audio" / "L.wav");
+	BOOST_CHECK(run({ "cli", "--verify-dcdm", out }, output));
+
+	dcp::filesystem::remove_all(out);
+	dcp::filesystem::remove(manifest);
+}

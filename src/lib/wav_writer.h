@@ -41,6 +41,10 @@
 static constexpr size_t wav_header_bytes = 36 + 8 + 644 + 8;
 
 
+/** @return the 24-bit sample that WAVWriter writes for @param value */
+int32_t wav_sample(float value);
+
+
 /** @class WAVWriter
  *  @brief Writes a mono, 24-bit, little-endian PCM WAV file.
  *
@@ -62,7 +66,9 @@ public:
 	WAVWriter(WAVWriter const&) = delete;
 	WAVWriter& operator=(WAVWriter const&) = delete;
 
-	/** Write some samples */
+	/** Write some samples.
+	 *  @throw std::runtime_error if the file would be longer than the 4GiB that a WAV file can hold.
+	 */
 	void write(float const* samples, int frames);
 
 	/** Patch the header and close the file.  Safe to call twice. */

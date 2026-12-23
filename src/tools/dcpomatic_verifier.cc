@@ -40,6 +40,7 @@
 #include "wx/wx_variant.h"
 #include "lib/constants.h"
 #include "lib/cross.h"
+#include "lib/dcdm_verify.h"
 #include "lib/dkdm_wrapper.h"
 #include "lib/job_manager.h"
 #include "lib/verify_dcp_job.h"
@@ -77,17 +78,23 @@ enum {
 };
 
 
+/** A DCP, or a DCDM (or DCDM auxiliary folder) */
 class DCPPath
 {
 public:
 	DCPPath(boost::filesystem::path path, vector<dcp::DecryptedKDM> const& kdms)
 		: _path(std::move(path))
 	{
+		_dcdm = dcdm_can_verify(_path);
 		check(kdms);
 	}
 
 	void check(vector<dcp::DecryptedKDM> const& kdms)
 	{
+		if (_dcdm) {
+			return;
+		}
+
 		dcp::DCP dcp(_path);
 		dcp.read(nullptr, true);
 		_encrypted = dcp.any_encrypted();
@@ -102,6 +109,9 @@ public:
 	string description() const
 	{
 		string d = _path.filename().string();
+		if (_dcdm) {
+			d += string{" "} + wx_to_std(_("(DCDM)"));
+		}
 		if (_encrypted) {
 			if (_readable) {
 				d += string{" "} + wx_to_std(_("(encrypted, have KDM)"));
@@ -118,8 +128,9 @@ public:
 
 private:
 	boost::filesystem::path _path;
-	bool _encrypted;
-	bool _readable;
+	bool _dcdm = false;
+	bool _encrypted = false;
+	bool _readable = true;
 };
 
 
@@ -146,13 +157,13 @@ public:
 		auto overall_sizer = new wxBoxSizer(wxVERTICAL);
 
 		auto dcp_sizer = new wxBoxSizer(wxHORIZONTAL);
-		add_label_to_sizer(dcp_sizer, _overall_panel, _("DCPs"), true, 0, wxALIGN_CENTER_VERTICAL);
+		add_label_to_sizer(dcp_sizer, _overall_panel, _("DCPs and DCDMs"), true, 0, wxALIGN_CENTER_VERTICAL);
 
 		auto add = [this](wxWindow* parent) {
 #if wxCHECK_VERSION(3, 1, 4)
-			DirDialog dialog(parent, _("Select DCP(s)"), wxDD_MULTIPLE, "AddVerifierInputPath");
+			DirDialog dialog(parent, _("Select DCP(s) or DCDM(s)"), wxDD_MULTIPLE, "AddVerifierInputPath");
 #else
-			DirDialog dialog(parent, _("Select DCP(s)"), 0, "AddVerifierInputPath");
+			DirDialog dialog(parent, _("Select DCP(s) or DCDM(s)"), 0, "AddVerifierInputPath");
 #endif
 
 			if (dialog.show()) {
@@ -187,6 +198,7 @@ public:
 		);
 		options_sizer->Add(_check_picture_details, 0, wxBOTTOM, DCPOMATIC_SIZER_GAP);
 		_write_log = new CheckBox(_overall_panel, _("Write logs to DCP folders"));
+		_write_log->SetToolTip(_("The log of a DCDM is written beside its folder, so that the DCDM does not change."));
 		options_sizer->Add(_write_log, 0, wxBOTTOM, DCPOMATIC_SIZER_GAP);
 		overall_sizer->Add(options_sizer, 0, wxLEFT, DCPOMATIC_DIALOG_BORDER);
 
@@ -310,8 +322,20 @@ private:
 		_result_panel->add(jobs);
 		if (_write_log->get()) {
 			for (size_t i = 0; i < _dcp_paths.size(); ++i) {
-				dcp::TextFormatter formatter(_dcp_paths[i].path() / "REPORT.txt");
-				dcp::verify_report({ jobs[i]->result() }, formatter);
+				auto const path = _dcp_paths[i].path();
+				auto const& dcdm = jobs[i]->dcdm_result();
+				auto const log = dcdm ? path.parent_path() / (path.filename().string() + "-REPORT.txt") : path / "REPORT.txt";
+				/* The folder may be read-only, which must not lose the results on screen */
+				try {
+					dcp::TextFormatter formatter(log);
+					if (dcdm) {
+						dcdm_verify_report({{ path, *dcdm }}, formatter);
+					} else {
+						dcp::verify_report({ jobs[i]->result() }, formatter);
+					}
+				} catch (exception& e) {
+					error_dialog(this, wxString::Format(_("Could not write the log %s"), std_to_wx(log.string())), std_to_wx(e.what()));
+				}
 			}
 		}
 
@@ -370,9 +394,13 @@ private:
 
 	vector<DCPPath> load_dcps(vector<boost::filesystem::path> const& dcps)
 	{
-		wxProgressDialog progress(variant::wx::dcpomatic(), _("Examining DCPs"));
+		wxProgressDialog progress(variant::wx::dcpomatic(), _("Examining DCPs and DCDMs"));
 		vector<DCPPath> dcp_paths;
 		for (auto path: dcps) {
+			for (auto const& dcdm: dcdm_find(path)) {
+				progress.Pulse();
+				dcp_paths.push_back(DCPPath(dcdm, _kdms));
+			}
 			for (auto const& dcp: dcp::find_potential_dcps(path)) {
 				progress.Pulse();
 				dcp_paths.push_back(DCPPath(dcp, _kdms));
@@ -396,9 +424,9 @@ private:
 
 
 static const wxCmdLineEntryDesc command_line_description[] = {
-	{ wxCMD_LINE_SWITCH, "s", "start", "start verifying specified DCP(s)", wxCMD_LINE_VAL_NONE, wxCMD_LINE_PARAM_OPTIONAL },
+	{ wxCMD_LINE_SWITCH, "s", "start", "start verifying specified DCP(s) or DCDM(s)", wxCMD_LINE_VAL_NONE, wxCMD_LINE_PARAM_OPTIONAL },
 	{ wxCMD_LINE_SWITCH, "v", "version", "show version", wxCMD_LINE_VAL_NONE, wxCMD_LINE_PARAM_OPTIONAL },
-	{ wxCMD_LINE_PARAM, 0, 0, "DCP to verify", wxCMD_LINE_VAL_STRING, wxCMD_LINE_PARAM_OPTIONAL },
+	{ wxCMD_LINE_PARAM, 0, 0, "DCP or DCDM to verify", wxCMD_LINE_VAL_STRING, wxCMD_LINE_PARAM_OPTIONAL },
 	{ wxCMD_LINE_NONE, "", "", "", wxCmdLineParamType (0), 0 }
 };
 

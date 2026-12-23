@@ -28,6 +28,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
+#include <stdexcept>
 #include <vector>
 
 
@@ -128,20 +130,30 @@ WAVWriter::~WAVWriter()
 }
 
 
+int32_t
+wav_sample(float value)
+{
+	/* The same conversion as libdcp's SoundAssetWriter, so that these files hold
+	 * exactly the samples that a DCP made from the same film would.
+	 */
+	float constexpr clip = 1.0f - (1.0f / (1 << 23));
+	float constexpr scale = (1 << 23);
+	return static_cast<int32_t>(std::lround(std::max(-clip, std::min(clip, value)) * scale));
+}
+
+
 void
 WAVWriter::write(float const* samples, int frames)
 {
 	DCPOMATIC_ASSERT(_file);
 
+	if (static_cast<uint64_t>(_data_bytes) + static_cast<uint64_t>(frames) * 3 > std::numeric_limits<uint32_t>::max() - wav_header_bytes) {
+		throw std::runtime_error(fmt::format("{} would be longer than the 4GiB that a WAV file can hold", _path.string()));
+	}
+
 	vector<uint8_t> out(frames * 3);
 	for (int i = 0; i < frames; ++i) {
-		/* The same conversion as libdcp's SoundAssetWriter, so that these files hold
-		 * exactly the samples that a DCP made from the same film would.
-		 */
-		float constexpr clip = 1.0f - (1.0f / (1 << 23));
-		float constexpr scale = (1 << 23);
-		auto const clipped = std::max(-clip, std::min(clip, samples[i]));
-		int32_t const v = static_cast<int32_t>(std::lround(clipped * scale));
+		auto const v = wav_sample(samples[i]);
 		out[i * 3] = v & 0xff;
 		out[i * 3 + 1] = (v >> 8) & 0xff;
 		out[i * 3 + 2] = (v >> 16) & 0xff;

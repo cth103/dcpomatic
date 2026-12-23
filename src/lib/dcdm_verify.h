@@ -30,7 +30,9 @@
 
 #include <boost/filesystem.hpp>
 #include <boost/optional.hpp>
+#include <dcp/verify_report.h>
 #include <string>
+#include <utility>
 #include <vector>
 
 
@@ -50,10 +52,10 @@ struct DCDMVerification
  *  - pictures: every reel has the head leader and the frames of action, with contiguous 8-digit names; each
  *    JPEG 2000 codestream is a 3-component 12-bit image of the right size with the IMF reversible profile
  *    (SMPTE ST 2067-40 Annex D), the reversible 5/3 wavelet, CPRL progression, 32x32 code-blocks and a TLM marker
- *    (SMPTE ST 428-24); each DPX starts with SDPX;
+ *    (SMPTE ST 428-24); each picture file is whole;
  *  - sound: every WAV is 24-bit linear PCM mono at the rate DCDM_INFO.txt gives, as long as leader + action + tail,
  *    with the two-pop and the tail pop of RP 428-4 5.2.4 where they belong and silence in the rest of the leader and tail;
- *  - Atmos: each reel has an atmos.mxf of the length of leader + action;
+ *  - Atmos: each reel that DCDM_INFO.txt says has Atmos has an atmos.mxf of the length of leader + action;
  *  - text: each XML file is well formed and every font it names (LoadFont URI) is beside it.
  *
  *  @param manifest if given, a file of lines `sha256  size  path` (path relative to @param dcdm): every file listed
@@ -66,6 +68,23 @@ DCDMVerification dcdm_verify(boost::filesystem::path dcdm, boost::optional<boost
  *  is named by it.  @param manifest as for dcdm_verify().
  */
 DCDMVerification dcdm_verify_auxiliary(boost::filesystem::path auxiliary, boost::optional<boost::filesystem::path> manifest = boost::none);
+
+
+/** @return true if @param folder is something for dcdm_verify_folder(): a DCDM, whole or not, or an auxiliary folder.
+ *  A folder that also holds a DCP is not, so that the DCP is what gets checked.
+ */
+bool dcdm_can_verify(boost::filesystem::path folder);
+
+/** @return every folder that dcdm_can_verify(), in path order: @param folder or, if it is not one, those inside it, without following links.
+ *  The paths are absolute, with no slash at the end.
+ */
+std::vector<boost::filesystem::path> dcdm_find(boost::filesystem::path folder);
+
+/** Check @param folder with dcdm_verify_auxiliary() if it is an auxiliary folder, or dcdm_verify() */
+DCDMVerification dcdm_verify_folder(boost::filesystem::path folder, boost::optional<boost::filesystem::path> manifest = boost::none);
+
+/** Write a report of the verification of some folders */
+void dcdm_verify_report(std::vector<std::pair<boost::filesystem::path, DCDMVerification>> const& results, dcp::Formatter& formatter);
 
 
 /** Write @param manifest: one line `sha256  size  path` (path relative to @param root, with `/`) for every file under

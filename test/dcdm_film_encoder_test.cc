@@ -531,6 +531,38 @@ BOOST_AUTO_TEST_CASE(dcdm_atmos_trimmed_test)
 }
 
 
+/** Two exports to one empty folder, both made before either runs: the second must not write over the first */
+BOOST_AUTO_TEST_CASE(dcdm_two_exports_to_one_folder_test)
+{
+	auto film = new_test_film("dcdm_two_exports_to_one_folder_test");
+	dpx_content(film, make_dpx_sequence("build/test/dcdm_two_exports_to_one_folder_test_src", 2));
+	auto const out = boost::filesystem::path("build/test/dcdm_two_exports_to_one_folder_test_out");
+	dcp::filesystem::remove_all(out);
+
+	/* The other film has two reels, so its files have other names */
+	auto reels = new_test_film("dcdm_two_exports_to_one_folder_test_reels");
+	dpx_content(reels, "build/test/dcdm_two_exports_to_one_folder_test_src")->set_position(reels, dcpomatic::DCPTime());
+	reels->set_reel_type(ReelType::CUSTOM);
+	reels->set_custom_reel_boundaries({ dcpomatic::DCPTime::from_frames(1, 24) });
+	BOOST_REQUIRE_EQUAL(reels->reels().size(), 2U);
+
+	/* Atmos arrives as soon as an encoder is made, but must not be written to the other's folder */
+	auto atmos = content_factory("test/data/atmos_0.mxf")[0];
+	film->examine_and_add_content({atmos});
+	BOOST_REQUIRE(!wait_for_jobs());
+
+	DCDMFilmEncoder first(reels, std::weak_ptr<Job>(), out);
+	DCDMFilmEncoder second(film, std::weak_ptr<Job>(), out);
+	first.go();
+	BOOST_CHECK_THROW(second.go(), std::runtime_error);
+	BOOST_CHECK(!dcp::filesystem::exists(out / "atmos.mxf"));
+	BOOST_CHECK(dcp::filesystem::exists(out / "DCDM_INFO.txt"));
+	BOOST_CHECK(!dcp::filesystem::exists(out / "DCDM_INCOMPLETE.txt"));
+
+	dcp::filesystem::remove_all(out);
+}
+
+
 BOOST_AUTO_TEST_CASE(dcdm_no_atmos_test)
 {
 	auto film = new_test_film("dcdm_no_atmos_test");
@@ -551,9 +583,11 @@ struct SimpleText
 	string text;
 	int64_t in_ms;
 	int64_t out_ms;
+	/** Position, alignment and font */
+	string style;
 
 	bool operator==(SimpleText const& other) const {
-		return text == other.text && in_ms == other.in_ms && out_ms == other.out_ms;
+		return text == other.text && in_ms == other.in_ms && out_ms == other.out_ms && style == other.style;
 	}
 
 	bool operator!=(SimpleText const& other) const {
@@ -566,7 +600,7 @@ static
 std::ostream&
 operator<<(std::ostream& s, SimpleText const& t)
 {
-	return s << "\"" << t.text << "\" " << t.in_ms << "-" << t.out_ms;
+	return s << "\"" << t.text << "\" " << t.in_ms << "-" << t.out_ms << " " << t.style;
 }
 
 
@@ -579,7 +613,8 @@ simple_texts(shared_ptr<const dcp::TextAsset> asset)
 		auto s = std::dynamic_pointer_cast<const dcp::TextString>(t);
 		/* Skip the blank texts that DCP-o-matic puts in a DCP's otherwise-empty subtitle assets */
 		if (s && s->text().find_first_not_of(" \t") != string::npos) {
-			out.push_back({ s->text(), static_cast<int64_t>(llrint(s->in().as_seconds() * 1000)), static_cast<int64_t>(llrint(s->out().as_seconds() * 1000)) });
+			out.push_back({ s->text(), static_cast<int64_t>(llrint(s->in().as_seconds() * 1000)), static_cast<int64_t>(llrint(s->out().as_seconds() * 1000)),
+				fmt::format("{:.4f} {} {:.4f} {} {} {}", s->h_position(), static_cast<int>(s->h_align()), s->v_position(), static_cast<int>(s->v_align()), s->font().get_value_or(""), s->size()) });
 		}
 	}
 	return out;
@@ -1049,15 +1084,18 @@ BOOST_AUTO_TEST_CASE(dcdm_subtitle_across_reels_test)
 BOOST_AUTO_TEST_CASE(dcdm_failed_export_marked_incomplete_test)
 {
 	auto film = new_test_film("dcdm_failed_export_marked_incomplete_test");
-	dpx_content(film, make_dpx_sequence("build/test/dcdm_failed_export_marked_incomplete_test_src", 2));
+	auto const source = boost::filesystem::path("build/test/dcdm_failed_export_marked_incomplete_test_src");
+	dpx_content(film, make_dpx_sequence(source, 2));
 
 	auto const out = boost::filesystem::path("build/test/dcdm_failed_export_marked_incomplete_test_out");
 	dcp::filesystem::remove_all(out);
 
 	auto job = make_shared<TranscodeJob>(film, TranscodeJob::ChangedBehaviour::IGNORE);
+	/* The content cannot be decoded, which stops the export after the leader */
+	for (auto const& i: boost::filesystem::directory_iterator(source)) {
+		std::ofstream(i.path().string(), std::ios::binary | std::ios::trunc) << "not a picture";
+	}
 	auto encoder = make_shared<DCDMFilmEncoder>(film, job, out, DCDMPictureFormat::DPX);
-	/* Put a directory where frame 5 should go so that writing it fails */
-	dcp::filesystem::create_directories(out / "frame_00000005.dpx");
 	BOOST_CHECK_THROW(encoder->go(), std::exception);
 	encoder.reset();
 
@@ -1079,7 +1117,7 @@ BOOST_AUTO_TEST_CASE(dcdm_failed_export_marked_incomplete_test)
 		static_cast<void>(make_shared<DCDMFilmEncoder>(film, job2, out));
 		BOOST_CHECK_MESSAGE(false, "no exception thrown");
 	} catch (std::runtime_error& e) {
-		BOOST_CHECK_MESSAGE(string(e.what()).find("incomplete DCDM export") != string::npos, e.what());
+		BOOST_CHECK_MESSAGE(string(e.what()).find("DCDM_INCOMPLETE.txt") != string::npos, e.what());
 	}
 
 	dcp::filesystem::remove_all(out);

@@ -30,6 +30,7 @@
 #include "lib/audio_mapping.h"
 #include "lib/content.h"
 #include "lib/content_factory.h"
+#include "lib/create_cli.h"
 #include "lib/dcdm_film_encoder.h"
 #include "lib/dcdm_import.h"
 #include "lib/dcp_text_track.h"
@@ -532,6 +533,27 @@ BOOST_AUTO_TEST_CASE(dcdm_import_3d_test)
 	BOOST_CHECK_EQUAL(right, 1);
 	make_and_verify_dcp(b, ignore());
 
+	/* dcpomatic2_create keeps each eye too, and the channel of each sound file */
+	string program = "dcpomatic2_create";
+	string folder = out.string();
+	vector<char*> argv = { &program[0], &folder[0], nullptr };
+	CreateCLI cli(2, argv.data());
+	BOOST_REQUIRE(!cli.error);
+	auto c = cli.make_film([](string) {});
+	vector<VideoFrameType> eyes;
+	for (auto content: c->content()) {
+		if (content->video) {
+			eyes.push_back(content->video->frame_type());
+		}
+		if (content->audio && content->path(0).filename() == "R.wav") {
+			BOOST_CHECK_EQUAL(content->audio->mapping().get(0, dcp::Channel::RIGHT), 1);
+			BOOST_CHECK_EQUAL(content->audio->mapping().get(0, dcp::Channel::LEFT), 0);
+		}
+	}
+	BOOST_REQUIRE_EQUAL(eyes.size(), 2U);
+	BOOST_CHECK(eyes[0] != eyes[1]);
+	BOOST_CHECK(eyes[0] != VideoFrameType::TWO_D && eyes[1] != VideoFrameType::TWO_D);
+
 	dcp::filesystem::remove_all(out);
 }
 
@@ -548,4 +570,9 @@ BOOST_AUTO_TEST_CASE(dcdm_import_valid_test)
 	BOOST_CHECK(DCDMImport::valid(dir));
 	BOOST_CHECK_EQUAL(DCDMImport(dir).frame_rate().get_value_or(0), 25);
 	BOOST_CHECK_EQUAL(DCDMImport(dir).reels(), 1);
+
+	for (string bad: { "Frame rate: 0 fps\n", "Frame rate: 24 fps\nHead leader: -1 frames\n" }) {
+		dcp::File(dir / "DCDM_INFO.txt", "w").checked_write(bad.data(), bad.size());
+		BOOST_CHECK_THROW(DCDMImport{dir}, std::runtime_error);
+	}
 }

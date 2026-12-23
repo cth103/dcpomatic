@@ -20,9 +20,11 @@
 
 
 #include "dcdm_auxiliary.h"
+#include "exceptions.h"
 #include <dcp/atmos_asset.h>
 #include <dcp/atmos_asset_reader.h>
 #include <dcp/atmos_frame.h>
+#include <dcp/file.h>
 #include <dcp/filesystem.h>
 #include <fmt/format.h>
 #include <boost/algorithm/string.hpp>
@@ -32,7 +34,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <functional>
 #include <set>
 #include <stdexcept>
 
@@ -92,9 +93,7 @@ dcdm_read_info(fs::path dcdm)
 			continue;
 		}
 		in_reels = false;
-		if (after(line, "Title:", value)) {
-			info.title = value;
-		} else if (after(line, "Format:", value)) {
+		if (after(line, "Format:", value)) {
 			if (boost::starts_with(value, "Lossless JPEG 2000")) {
 				info.j2k = true;
 			} else if (boost::starts_with(value, "WAV")) {
@@ -126,12 +125,20 @@ dcdm_read_info(fs::path dcdm)
 			}
 		} else if (after(line, "Atmos:", value)) {
 			info.atmos = boost::starts_with(value, "yes");
-		} else if (after(line, "Text format:", value)) {
-			info.interop = boost::starts_with(value, "Interop");
+			boost::smatch reels;
+			if (boost::regex_search(value, reels, boost::regex("atmos\\.mxf in reels ([0-9]+(, [0-9]+)*)"))) {
+				vector<string> numbers;
+				boost::split(numbers, reels[1].str(), boost::is_any_of(","));
+				for (auto const& number: numbers) {
+					info.atmos_reels.insert(std::atoi(number.c_str()));
+				}
+			}
+		} else if (after(line, "  Track:", value)) {
+			info.tracks.push_back(value);
 		}
 	}
 
-	if (info.frame_rate == 0 || info.reel_frames.empty() || info.channels.empty()) {
+	if (info.frame_rate <= 0 || info.sample_rate <= 0 || info.leader < 0 || info.reel_frames.empty() || info.channels.empty()) {
 		throw std::runtime_error(fmt::format("{} is not a DCDM written by DCP-o-matic", dcdm.string()));
 	}
 	return info;
@@ -156,6 +163,25 @@ dcdm_reel_directories(fs::path dcdm)
 }
 
 
+bool
+dcdm_is_picture(fs::path path)
+{
+	return (path.extension() == ".j2c" || path.extension() == ".dpx") && !boost::starts_with(path.filename().string(), ".");
+}
+
+
+void
+dcdm_write_file(fs::path path, string const& contents)
+{
+	dcp::File file(path, "wb");
+	if (!file) {
+		throw FileError("Could not open file for writing", path);
+	}
+	file.checked_write(contents.data(), contents.size());
+	file.close();
+}
+
+
 static
 bool
 same_bytes(fs::path const& a, fs::path const& b)
@@ -166,9 +192,19 @@ same_bytes(fs::path const& a, fs::path const& b)
 	fs::ifstream x(a, std::ios::binary);
 	fs::ifstream y(b, std::ios::binary);
 	vector<char> p(1 << 20), q(1 << 20);
-	while (x) {
+	/* A file that cannot be read must not pass for the same: the caller may delete the other */
+	auto check = [](fs::ifstream const& stream, fs::path const& path) {
+		if (!stream.is_open() || stream.bad()) {
+			throw std::runtime_error(fmt::format("Could not read {}", path.string()));
+		}
+	};
+	check(x, a);
+	check(y, b);
+	while (x && y) {
 		x.read(p.data(), p.size());
 		y.read(q.data(), q.size());
+		check(x, a);
+		check(y, b);
 		if (x.gcount() != y.gcount() || memcmp(p.data(), q.data(), x.gcount()) != 0) {
 			return false;
 		}
@@ -288,35 +324,19 @@ dcdm_same_text(fs::path a, fs::path b)
 }
 
 
-/** Picture files of a reel (relative to it): everything that is not sound, Atmos or text */
+/** Picture files of a reel, relative to it */
 static
 vector<fs::path>
 picture_files(fs::path reel)
 {
-	static std::set<string> const other = { "audio", "subtitles", "captions", "atmos.mxf", "DCDM_INFO.txt", "DCDM_INCOMPLETE.txt" };
 	vector<fs::path> out;
-	for (auto i = fs::recursive_directory_iterator(reel); i != fs::recursive_directory_iterator(); ++i) {
-		auto const relative = i->path().lexically_relative(reel);
-		if (other.count(relative.begin()->string())) {
-			if (fs::is_directory(i->path())) {
-				i.disable_recursion_pending();
-			}
-			continue;
-		}
-		if (fs::is_regular_file(i->path()) && !boost::starts_with(i->path().filename().string(), ".")) {
-			out.push_back(relative);
+	for (auto const& i: dcp::filesystem::recursive_directory_iterator(reel)) {
+		if (dcp::filesystem::is_regular_file(i.path()) && dcdm_is_picture(i.path())) {
+			out.push_back(i.path().lexically_relative(reel));
 		}
 	}
 	std::sort(out.begin(), out.end());
 	return out;
-}
-
-
-static
-bool
-is_xml(fs::path const& path)
-{
-	return path.extension() == ".xml";
 }
 
 
@@ -354,7 +374,10 @@ dcdm_link_identical_pictures(fs::path dcdm, fs::path other)
 			}
 			auto const temporary = theirs.string() + ".link";
 			dcp::filesystem::create_hard_link(mine, temporary);
-			fs::permissions(theirs, fs::owner_read | fs::owner_write | fs::group_read | fs::others_read);
+			/* Windows does not replace a read-only file; one with other links shares its permissions with them */
+			if (dcp::filesystem::hard_link_count(theirs) == 1) {
+				fs::permissions(theirs, fs::owner_read | fs::owner_write | fs::group_read | fs::others_read);
+			}
 			fs::rename(temporary, theirs);
 			++shared;
 		}
@@ -365,182 +388,307 @@ dcdm_link_identical_pictures(fs::path dcdm, fs::path other)
 
 namespace {
 
-/** Where a version's file is taken from, as a path relative to the auxiliary folder */
+/** One file of a version: what it is and where it will be found */
 struct Use
 {
 	string what;
-	string where;
+	/** The version's own file */
+	fs::path from;
+	/** The file to take for the version, in the DCDM or in the auxiliary folder */
+	fs::path to;
+	/** true if @ref to does not exist yet and is to be a copy of @ref from */
+	bool store;
 };
 
 }
 
 
-/** @return a file of the same kind already stored for this picture (in the DCDM or the auxiliary folder) that
- *  @param same accepts, or an empty path
+fs::path
+dcdm_canonical_folder(fs::path const& folder)
+{
+	/* weakly_canonical() leaves a relative path that does not exist relative */
+	auto const path = dcp::filesystem::weakly_canonical(dcp::filesystem::absolute(folder));
+	return path.filename().empty() || path.filename() == "." ? path.parent_path() : path;
+}
+
+
+/** @return true if @param path, which need not exist, is @param folder or something inside it.  This asks the disk
+ *  and does not compare names, as one folder can have several (Film and film on most Macs).
  */
 static
-fs::path
-find_existing(vector<fs::path> const& candidates, fs::path const& file, std::function<bool (fs::path const&, fs::path const&)> same)
+bool
+is_within(fs::path path, fs::path const& folder)
 {
-	for (auto const& candidate: candidates) {
-		if (dcp::filesystem::exists(candidate) && same(candidate, file)) {
-			return candidate;
+	while (true) {
+		if (dcp::filesystem::exists(path) && fs::equivalent(path, folder)) {
+			return true;
+		}
+		auto const parent = path.parent_path();
+		if (parent.empty() || parent == path) {
+			return false;
+		}
+		path = parent;
+	}
+}
+
+
+static
+bool
+same_file(fs::path const& a, fs::path const& b)
+{
+	if (a.extension() == ".wav") {
+		return dcdm_same_sound(a, b);
+	} else if (a.extension() == ".mxf") {
+		return dcdm_same_atmos(a, b);
+	} else if (a.extension() == ".xml") {
+		return dcdm_same_text(a, b);
+	}
+	return same_bytes(a, b);
+}
+
+
+/** @return every file of one reel of a version, each either found in the DCDM's reel or in what earlier versions
+ *  stored for that reel, or to be stored in @param stored.  Nothing is written.
+ */
+static
+vector<Use>
+plan_reel(fs::path const& dcdm_reel, fs::path const& version_reel, fs::path const& stored, string const& name)
+{
+	vector<Use> uses;
+
+	/* @param kind start of the names of the files or folders that hold this kind of file in the auxiliary folder
+	 * @param in_dcdm the file's path in a DCDM's reel
+	 * @param to where to store it if it is new
+	 */
+	auto add = [&](string const& what, string const& kind, fs::path const& in_dcdm, fs::path const& to) {
+		auto const from = version_reel / in_dcdm;
+		vector<fs::path> candidates = { dcdm_reel / in_dcdm };
+		if (dcp::filesystem::is_directory(stored)) {
+			for (auto const& i: dcp::filesystem::directory_iterator(stored)) {
+				if (boost::starts_with(i.path().filename().string(), kind + "-")) {
+					candidates.push_back(dcp::filesystem::is_directory(i.path()) ? i.path() / in_dcdm.filename() : i.path());
+				}
+			}
+		}
+		for (auto const& candidate: candidates) {
+			if (dcp::filesystem::exists(candidate) && same_file(candidate, from)) {
+				uses.push_back({ what, from, candidate, false });
+				return;
+			}
+		}
+		uses.push_back({ what, from, to, true });
+	};
+
+	for (string kind: { "audio", "subtitles", "captions" }) {
+		if (!dcp::filesystem::is_directory(version_reel / kind)) {
+			continue;
+		}
+		vector<fs::path> files;
+		for (auto const& i: dcp::filesystem::directory_iterator(version_reel / kind)) {
+			if (dcp::filesystem::is_regular_file(i.path()) && !boost::starts_with(i.path().filename().string(), ".")) {
+				files.push_back(i.path().filename());
+			}
+		}
+		std::sort(files.begin(), files.end());
+		for (auto const& file: files) {
+			add((kind == "audio" ? "sound" : kind) + " " + file.string(), kind, fs::path(kind) / file, stored / (kind + "-" + name) / file);
 		}
 	}
-	return {};
+
+	if (dcp::filesystem::exists(version_reel / "atmos.mxf")) {
+		add("Atmos", "atmos", "atmos.mxf", stored / ("atmos-" + name + ".mxf"));
+	}
+
+	return uses;
+}
+
+
+/** Write @param text as the auxiliary folder's index; the old index stays until the new one is complete */
+static
+void
+write_index(fs::path const& auxiliary, string const& text)
+{
+	auto const info = auxiliary / auxiliary_info_file;
+	auto const temporary = auxiliary / (auxiliary_info_file + ".tmp");
+	/* One that was left behind is read-only */
+	boost::system::error_code ec;
+	dcp::filesystem::remove(temporary, ec);
+	dcdm_write_file(temporary, text);
+	make_read_only(temporary);
+	if (dcp::filesystem::exists(info)) {
+		/* Windows does not replace a read-only file */
+		fs::permissions(info, fs::owner_read | fs::owner_write | fs::group_read | fs::others_read);
+	}
+	/* Nothing may fail after this: the new index is in place */
+	dcp::filesystem::rename(temporary, info);
+}
+
+
+static
+void
+check_version_name(string const& name)
+{
+	auto const bad = [](char c) {
+		return c == '/' || c == '\\' || static_cast<unsigned char>(c) < 0x20;
+	};
+	if (name.empty() || std::any_of(name.begin(), name.end(), bad)) {
+		throw std::runtime_error(fmt::format("`{}' is not a version name", name));
+	}
+}
+
+
+/** @return the version's pictures
+ *  @throw std::runtime_error if the pictures of any reel are not the same, byte for byte
+ */
+static
+std::set<fs::path>
+check_same_pictures(vector<fs::path> const& dcdm_reels, vector<fs::path> const& version_reels)
+{
+	if (dcdm_reels.size() != version_reels.size()) {
+		throw std::runtime_error("The version does not have the DCDM's reels");
+	}
+	std::set<fs::path> checked;
+	for (size_t reel = 0; reel < dcdm_reels.size(); ++reel) {
+		auto const files = picture_files(version_reels[reel]);
+		if (files != picture_files(dcdm_reels[reel])) {
+			throw std::runtime_error(fmt::format("Reel {}: the version's pictures are not the DCDM's: it needs a DCDM of its own", reel + 1));
+		}
+		for (auto const& file: files) {
+			if (!same_bytes(dcdm_reels[reel] / file, version_reels[reel] / file)) {
+				throw std::runtime_error(fmt::format("Reel {}: {} differs from the DCDM's: it needs a DCDM of its own", reel + 1, file.string()));
+			}
+			checked.insert(version_reels[reel] / file);
+		}
+	}
+	return checked;
+}
+
+
+/** The version is deleted once it is added, so refuse one with a file that would be lost.
+ *  @param known the version's pictures that are the DCDM's too, and its files that are in the plan
+ *  @throw std::runtime_error if the version holds anything else than those, DCDM_INFO.txt and hidden files
+ */
+static
+void
+check_nothing_unknown(fs::path const& version, std::set<fs::path> const& known)
+{
+	for (auto const& i: dcp::filesystem::recursive_directory_iterator(version)) {
+		auto const path = i.path();
+		if (dcp::filesystem::is_directory(path) || boost::starts_with(path.filename().string(), ".") ||
+		    path == version / info_file || known.count(path)) {
+			continue;
+		}
+		throw std::runtime_error(fmt::format("{} is not part of a DCDM and would be deleted with the version: move it first", path.string()));
+	}
 }
 
 
 void
 dcdm_add_version(fs::path dcdm, fs::path version, fs::path auxiliary, string name)
 {
-	if (name.empty() || name.find_first_of("/\\") != string::npos) {
-		throw std::runtime_error(fmt::format("`{}' is not a version name", name));
+	check_version_name(name);
+
+	/* The index holds paths relative to the auxiliary folder, which need canonical paths to be right */
+	dcdm = dcdm_canonical_folder(dcdm);
+	version = dcdm_canonical_folder(version);
+	auxiliary = dcdm_canonical_folder(auxiliary);
+	auto const root = auxiliary / dcdm.filename();
+	if (is_within(root, dcdm)) {
+		throw std::runtime_error("The auxiliary folder must not be the DCDM, inside it or the folder that holds it");
+	}
+	/* The version is deleted at the end */
+	if (is_within(dcdm, version) || is_within(root, version)) {
+		throw std::runtime_error("The version's folder must not be, or hold, the DCDM or the auxiliary folder");
 	}
 
 	auto const mine = dcdm_read_info(dcdm);
 	auto const theirs = dcdm_read_info(version);
-	if (mine.frame_rate != theirs.frame_rate || mine.leader != theirs.leader || mine.size.width != theirs.size.width ||
-	    mine.size.height != theirs.size.height || mine.reel_frames != theirs.reel_frames || mine.three_d != theirs.three_d) {
+	if (mine.frame_rate != theirs.frame_rate || mine.leader != theirs.leader || mine.size != theirs.size ||
+	    mine.reel_frames != theirs.reel_frames || mine.three_d != theirs.three_d) {
 		throw std::runtime_error("The version does not have the DCDM's picture size, frame rate, head leader or reels");
 	}
 
-	auto const mine_reels = dcdm_reel_directories(dcdm);
-	auto const their_reels = dcdm_reel_directories(version);
-	for (size_t reel = 0; reel < mine_reels.size(); ++reel) {
-		auto const files = picture_files(their_reels[reel]);
-		if (files != picture_files(mine_reels[reel])) {
-			throw std::runtime_error(fmt::format("Reel {}: the version's pictures are not the DCDM's: it needs a DCDM of its own", reel + 1));
-		}
-		for (auto const& file: files) {
-			if (!same_bytes(mine_reels[reel] / file, their_reels[reel] / file)) {
-				throw std::runtime_error(fmt::format("Reel {}: {} differs from the DCDM's: it needs a DCDM of its own", reel + 1, file.string()));
-			}
-		}
-	}
+	auto const dcdm_reels = dcdm_reel_directories(dcdm);
+	auto const version_reels = dcdm_reel_directories(version);
+	auto known = check_same_pictures(dcdm_reels, version_reels);
 
-	auto const root = auxiliary / dcdm.filename();
-	auto const entry = string("VERSION ") + name;
-	if (dcp::filesystem::exists(auxiliary / auxiliary_info_file) && read_text(auxiliary / auxiliary_info_file).find(entry + "\n") != string::npos) {
-		throw std::runtime_error(fmt::format("The auxiliary folder already has a version called {}", name));
-	}
-
+	auto const entry = string("VERSION ") + name + "\n";
 	string text;
-	if (!dcp::filesystem::exists(auxiliary / auxiliary_info_file)) {
+	if (dcp::filesystem::exists(auxiliary / auxiliary_info_file)) {
+		text = read_text(auxiliary / auxiliary_info_file);
+		if (text.find(entry) != string::npos) {
+			throw std::runtime_error(fmt::format("The auxiliary folder already has a version called {}", name));
+		}
+	} else {
 		text =
 			"DCDM AUXILIARY FILES\n"
 			"====================\n"
 			"\n"
 			"This folder is not a DCDM.  For the versions that are not a DCDM's own it holds only the files that the DCDMs\n"
-			"and the other versions do not already hold, byte for byte.  A version is the picture of one DCDM plus the\n"
-			"files listed for it.  Sound that differs by at most 1 LSB in some samples (rounding when the same mix is\n"
-			"encoded twice) is the same mix.  Channel 14 of a DCP sound file (the Atmos sync) is not a DCDM channel.\n"
+			"and the other versions do not already hold.  A version is the picture of one DCDM plus the files listed for\n"
+			"it.  Sound that differs by at most 1 LSB in some samples (rounding when the same mix is encoded twice) is\n"
+			"the same mix.  Channel 14 of a DCP sound file (the Atmos sync) is not a DCDM channel.\n"
 			"\n";
-	} else {
-		text = read_text(auxiliary / auxiliary_info_file);
 	}
-	text += fmt::format("{}\n  Picture: {}\n", entry, (dcdm.filename().string()) + "/reel_NN/picture");
 
-	auto relative = [&](fs::path const& p) {
-		return p.lexically_relative(auxiliary).generic_string();
-	};
+	bool const several_reels = dcdm_reels.size() > 1;
+	text += entry;
+	text += fmt::format("  Picture: {}{}{}\n", dcdm.filename().string(), several_reels ? "/reel_NN" : "", mine.j2k ? "/picture" : "");
+	/* The whole names of the caption tracks are nowhere else */
+	for (auto const& track: theirs.tracks) {
+		text += fmt::format("  Track: {}\n", track);
+	}
 
-	for (size_t reel = 0; reel < mine_reels.size(); ++reel) {
-		auto const reel_name = mine_reels.size() > 1 ? fmt::format("reel_{:02d}", reel + 1) : string("reel_01");
-		auto const stored = mine_reels.size() > 1 ? root / reel_name : root;
-
-		/* What each kind of file can be compared with: the DCDM's and what earlier versions stored */
-		auto earlier = [&](string const& pattern_prefix, string const& file) {
-			vector<fs::path> out = { mine_reels[reel] / file };
-			if (dcp::filesystem::is_directory(stored)) {
-				for (auto const& i: fs::directory_iterator(stored)) {
-					if (boost::starts_with(i.path().filename().string(), pattern_prefix)) {
-						auto const candidate = fs::is_directory(i.path()) ? i.path() / fs::path(file).filename() : i.path();
-						out.push_back(candidate);
-					}
-				}
-			}
-			return out;
-		};
-
-		auto keep = [&](fs::path const& from, fs::path const& to) {
-			dcp::filesystem::create_directories(to.parent_path());
-			fs::rename(from, to);
-			make_read_only(to);
-		};
-
-		vector<Use> uses;
-
-		if (dcp::filesystem::is_directory(their_reels[reel] / "audio")) {
-			for (auto const& wav: fs::directory_iterator(their_reels[reel] / "audio")) {
-				auto const label = wav.path().filename();
-				auto const known = find_existing(earlier("audio-", (fs::path("audio") / label).string()), wav.path(), dcdm_same_sound);
-				if (!known.empty()) {
-					uses.push_back({ "sound " + label.string(), relative(known) });
-				} else {
-					auto const to = stored / ("audio-" + name) / label;
-					keep(wav.path(), to);
-					uses.push_back({ "sound " + label.string(), relative(to) });
-				}
-			}
-		}
-
-		if (dcp::filesystem::exists(their_reels[reel] / "atmos.mxf")) {
-			auto const file = their_reels[reel] / "atmos.mxf";
-			auto const known = find_existing(earlier("atmos-", "atmos.mxf"), file, dcdm_same_atmos);
-			if (!known.empty()) {
-				uses.push_back({ "Atmos", relative(known) });
-			} else {
-				auto const to = stored / ("atmos-" + name + ".mxf");
-				keep(file, to);
-				uses.push_back({ "Atmos", relative(to) });
-			}
-		}
-
-		for (string kind: { "subtitles", "captions" }) {
-			if (!dcp::filesystem::is_directory(their_reels[reel] / kind)) {
-				continue;
-			}
-			for (auto const& i: fs::directory_iterator(their_reels[reel] / kind)) {
-				auto const file = i.path().filename();
-				auto const in_dcdm = (fs::path(kind) / file).string();
-				auto same = [](fs::path const& a, fs::path const& b) {
-					return is_xml(a) ? dcdm_same_text(a, b) : same_bytes(a, b);
-				};
-				auto const known = find_existing(earlier(kind + "-", in_dcdm), i.path(), same);
-				if (!known.empty()) {
-					uses.push_back({ kind + " " + file.string(), relative(known) });
-				} else {
-					auto const to = stored / (kind + "-" + name) / file;
-					keep(i.path(), to);
-					uses.push_back({ kind + " " + file.string(), relative(to) });
-				}
-			}
-		}
-
+	vector<Use> to_store;
+	for (size_t reel = 0; reel < dcdm_reels.size(); ++reel) {
+		auto const reel_name = fmt::format("reel_{:02d}", reel + 1);
 		text += fmt::format("  {}:\n", reel_name);
-		for (auto const& use: uses) {
-			text += fmt::format("    {} = {}\n", use.what, use.where);
+		for (auto const& use: plan_reel(dcdm_reels[reel], version_reels[reel], several_reels ? root / reel_name : root, name)) {
+			auto relative = use.to.lexically_relative(auxiliary);
+			/* Another drive on Windows has no relative path */
+			text += fmt::format("    {} = {}\n", use.what, (relative.empty() ? use.to : relative).generic_string());
+			known.insert(use.from);
+			if (use.store) {
+				to_store.push_back(use);
+			}
 		}
 	}
 	text += "\n";
 
-	dcp::filesystem::create_directories(auxiliary);
-	auto const info = auxiliary / auxiliary_info_file;
-	if (dcp::filesystem::exists(info)) {
-		fs::permissions(info, fs::owner_read | fs::owner_write | fs::group_read | fs::others_read);
-	}
-	{
-		fs::ofstream out(info, std::ios::binary | std::ios::trunc);
-		out << text;
-	}
-	make_read_only(info);
+	check_nothing_unknown(version, known);
 
-	/* Nothing the version holds is kept except what was moved above */
-	for (auto i = fs::recursive_directory_iterator(version); i != fs::recursive_directory_iterator(); ++i) {
-		if (fs::is_regular_file(i->path())) {
-			fs::permissions(i->path(), fs::owner_read | fs::owner_write);
+	/* Copy, then write the index, and only then delete the version, so that a failure loses nothing */
+	vector<fs::path> stored;
+	try {
+		dcp::filesystem::create_directories(auxiliary);
+		for (auto const& use: to_store) {
+			if (dcp::filesystem::exists(use.to)) {
+				throw std::runtime_error(fmt::format("{} already exists but is not the version's", use.to.string()));
+			}
+			dcp::filesystem::create_directories(use.to.parent_path());
+			stored.push_back(use.to);
+			dcp::filesystem::copy_file(use.from, use.to);
+			make_read_only(use.to);
 		}
+		write_index(auxiliary, text);
+	} catch (...) {
+		for (auto const& path: stored) {
+			boost::system::error_code ec;
+			fs::permissions(path, fs::owner_read | fs::owner_write, ec);
+			dcp::filesystem::remove(path, ec);
+		}
+		throw;
 	}
-	fs::remove_all(version);
+
+	try {
+		for (auto const& i: dcp::filesystem::recursive_directory_iterator(version)) {
+			/* A picture that is a hard link shares its permissions with the DCDM's, which must stay as they are */
+			if (dcp::filesystem::is_regular_file(i.path()) && dcp::filesystem::hard_link_count(i.path()) == 1) {
+				fs::permissions(i.path(), fs::owner_read | fs::owner_write);
+			}
+		}
+		dcp::filesystem::remove_all(version);
+	} catch (std::exception& e) {
+		throw std::runtime_error(fmt::format("Version {} was added, but {} could not be deleted: {}", name, version.string(), e.what()));
+	}
 }

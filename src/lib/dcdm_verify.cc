@@ -23,6 +23,7 @@
 #include "dcdm_j2k_writer.h"
 #include "dcdm_leader.h"
 #include "dcdm_verify.h"
+#include "wav_writer.h"
 #include <dcp/atmos_asset.h>
 #include <dcp/filesystem.h>
 #include <fmt/format.h>
@@ -34,12 +35,13 @@
 #include <boost/thread.hpp>
 #include <algorithm>
 #include <atomic>
-#include <cmath>
+#include <chrono>
 #include <cstdint>
 #include <future>
 #include <map>
 #include <mutex>
 #include <set>
+#include <stdexcept>
 #include <sys/stat.h>
 
 
@@ -65,6 +67,9 @@ public:
 		return _all;
 	}
 
+	/** Set to make the checks end early, when nobody wants their result */
+	std::atomic<bool> stop{false};
+
 private:
 	std::mutex _mutex;
 	vector<string> _all;
@@ -75,14 +80,10 @@ private:
 
 static
 vector<uint8_t>
-read_file(fs::path const& path, size_t limit = 0)
+read_file(fs::path const& path)
 {
 	fs::ifstream in(path, std::ios::binary);
-	vector<uint8_t> d((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-	if (limit && d.size() > limit) {
-		d.resize(limit);
-	}
-	return d;
+	return vector<uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
 
 
@@ -132,6 +133,15 @@ j2k_problem(fs::path const& path, DCDMInfo const& info)
 	if (d.size() < 4 || be(d, 0, 2) != 0xff4f) {
 		return "not a JPEG 2000 codestream (no SOC)";
 	}
+	{
+		fs::ifstream in(path, std::ios::binary);
+		in.seekg(-2, std::ios::end);
+		vector<uint8_t> end(2);
+		in.read(reinterpret_cast<char*>(end.data()), 2);
+		if (be(end, 0, 2) != 0xffd9) {
+			return "cut short (no EOC at the end)";
+		}
+	}
 
 	bool siz = false, cod = false, tlm = false;
 	size_t o = 2;
@@ -146,7 +156,8 @@ j2k_problem(fs::path const& path, DCDMInfo const& info)
 		}
 		if (marker == 0xff51) {
 			siz = true;
-			if (length < 41) {
+			/* 38 bytes and 3 for each of 3 components */
+			if (length < 47) {
 				return "SIZ too short";
 			}
 			if (be(d, o + 4, 2) != dcdm_j2k_rsiz(info.size, info.frame_rate)) {
@@ -165,6 +176,9 @@ j2k_problem(fs::path const& path, DCDMInfo const& info)
 			}
 		} else if (marker == 0xff52) {
 			cod = true;
+			if (length < 12) {
+				return "COD too short";
+			}
 			if (d[o + 5] != 4) {
 				return "progression is not CPRL";
 			}
@@ -190,6 +204,22 @@ j2k_problem(fs::path const& path, DCDMInfo const& info)
 }
 
 
+/** @return what is wrong with the header or the length of a DPX file, or an empty string */
+static
+string
+dpx_problem(fs::path const& path)
+{
+	auto const head = read_head(path, 20);
+	if (head.size() < 20 || memcmp(head.data(), "SDPX", 4) != 0) {
+		return "not a DPX file";
+	}
+	if (be(head, 16, 4) != dcp::filesystem::file_size(path)) {
+		return "not as long as its header says";
+	}
+	return {};
+}
+
+
 static
 void
 check_pictures(fs::path reel, int reel_number, DCDMInfo const& info, Problems& problems, std::vector<std::future<void>>& jobs, int& files)
@@ -209,9 +239,10 @@ check_pictures(fs::path reel, int reel_number, DCDMInfo const& info, Problems& p
 			continue;
 		}
 
+		/* A reel's DPX pictures are beside its other files */
 		std::set<string> names;
 		for (auto const& i: fs::directory_iterator(sequence)) {
-			if (fs::is_regular_file(i.path()) && !boost::starts_with(i.path().filename().string(), ".")) {
+			if (fs::is_regular_file(i.path()) && dcdm_is_picture(i.path())) {
 				names.insert(i.path().filename().string());
 			}
 		}
@@ -234,20 +265,12 @@ check_pictures(fs::path reel, int reel_number, DCDMInfo const& info, Problems& p
 		auto const tasks = std::max(1U, boost::thread::hardware_concurrency());
 		for (unsigned t = 0; t < tasks; ++t) {
 			jobs.push_back(std::async(std::launch::async, [=, &problems, &info]() {
-				for (int i = static_cast<int>(t); i < total; i += static_cast<int>(tasks)) {
+				for (int i = static_cast<int>(t); i < total && !problems.stop; i += static_cast<int>(tasks)) {
 					auto const file = sequence / name(i);
 					if (!dcp::filesystem::exists(file)) {
 						continue;
 					}
-					string problem;
-					if (info.j2k) {
-						problem = j2k_problem(file, info);
-					} else {
-						auto const head = read_head(file, 4);
-						if (head.size() < 4 || memcmp(head.data(), "SDPX", 4) != 0) {
-							problem = "not a DPX file";
-						}
-					}
+					auto const problem = info.j2k ? j2k_problem(file, info) : dpx_problem(file);
 					if (!problem.empty()) {
 						problems.add(fmt::format("{}: {}: {}", where, file.string(), problem));
 					}
@@ -255,17 +278,6 @@ check_pictures(fs::path reel, int reel_number, DCDMInfo const& info, Problems& p
 			}));
 		}
 	}
-}
-
-
-/** 24-bit sample of @param value as DCDMFilmEncoder's WAVWriter writes it */
-static
-int32_t
-to_24(float value)
-{
-	float constexpr clip = 1.0f - (1.0f / (1 << 23));
-	float constexpr scale = (1 << 23);
-	return static_cast<int32_t>(std::lround(std::max(-clip, std::min(clip, value)) * scale));
 }
 
 
@@ -313,7 +325,7 @@ check_sound(fs::path reel, int reel_number, DCDMInfo const& info, Problems& prob
 				in.read(reinterpret_cast<char*>(got.data()), got.size());
 				for (size_t i = 0; i < want.size(); ++i) {
 					int32_t v = static_cast<int32_t>(le(got, 3 * i, 3));
-					if (((v & 0x800000) ? v - 0x1000000 : v) != to_24(want[i])) {
+					if (((v & 0x800000) ? v - 0x1000000 : v) != wav_sample(want[i])) {
 						problems.add(fmt::format("{}: {} differs from the {} at sample {}", where, path.string(), what, first_sample + i));
 						return;
 					}
@@ -374,10 +386,12 @@ struct Hash
 {
 	string digest;
 	uintmax_t size = 0;
+	/** Why the file could not be read, or empty */
+	string error;
 };
 
 
-/** SHA-256 of every file, once for each set of hard links */
+/** SHA-256 of every file, once for each set of hard links (not on Windows, whose stat() does not identify a file) */
 static
 map<fs::path, Hash>
 hash_files(vector<fs::path> const& paths)
@@ -394,10 +408,14 @@ hash_files(vector<fs::path> const& paths)
 				return;
 			}
 			auto const& path = paths[index];
-			struct stat st;
-			bool have_stat = stat(path.string().c_str(), &st) == 0;
+			struct stat st = {};
+#ifdef DCPOMATIC_WINDOWS
+			bool const linked = false;
+#else
+			bool const linked = stat(path.string().c_str(), &st) == 0 && st.st_nlink > 1;
+#endif
 			auto const key = std::make_pair(st.st_dev, st.st_ino);
-			if (have_stat) {
+			if (linked) {
 				std::lock_guard<std::mutex> lm(mutex);
 				auto i = done.find(key);
 				if (i != done.end()) {
@@ -411,10 +429,21 @@ hash_files(vector<fs::path> const& paths)
 			fs::ifstream in(path, std::ios::binary);
 			vector<uint8_t> buffer(1 << 22);
 			Hash h;
+			if (!in) {
+				h.error = "cannot be opened";
+			}
 			while (in) {
 				in.read(reinterpret_cast<char*>(buffer.data()), buffer.size());
+				if (in.bad()) {
+					h.error = "cannot be read";
+					break;
+				}
 				sha256_update(&ctx, static_cast<size_t>(in.gcount()), buffer.data());
 				h.size += static_cast<uintmax_t>(in.gcount());
+			}
+			/* Some libraries take a read error for the end of the file */
+			if (h.error.empty() && h.size != dcp::filesystem::file_size(path)) {
+				h.error = "cannot be read to its end";
 			}
 			uint8_t sum[SHA256_DIGEST_SIZE];
 			sha256_digest(&ctx, SHA256_DIGEST_SIZE, sum);
@@ -424,7 +453,7 @@ hash_files(vector<fs::path> const& paths)
 
 			std::lock_guard<std::mutex> lm(mutex);
 			out[path] = h;
-			if (have_stat) {
+			if (linked) {
 				done[key] = h;
 			}
 		}
@@ -438,6 +467,22 @@ hash_files(vector<fs::path> const& paths)
 		t.get();
 	}
 	return out;
+}
+
+
+/** @return every file under @param root but @param manifest, which can be there too */
+static
+vector<fs::path>
+files_for_manifest(fs::path const& root, fs::path const& manifest)
+{
+	vector<fs::path> paths;
+	bool const exists = dcp::filesystem::exists(manifest);
+	for (auto i = fs::recursive_directory_iterator(root); i != fs::recursive_directory_iterator(); ++i) {
+		if (fs::is_regular_file(i->path()) && !(exists && fs::equivalent(i->path(), manifest))) {
+			paths.push_back(i->path());
+		}
+	}
+	return paths;
 }
 
 
@@ -455,7 +500,7 @@ check_manifest(fs::path root, fs::path manifest, Problems& problems, int& files)
 	vector<string> lines;
 	auto const bytes = read_file(manifest);
 	boost::split(lines, string(bytes.begin(), bytes.end()), boost::is_any_of("\n"));
-	boost::regex const line_format("^([0-9a-f]{64})  ([0-9]+)  (.+)$");
+	boost::regex const line_format("^([0-9a-f]{64})  ([0-9]{1,18})  (.+)$");
 	for (auto const& line: lines) {
 		if (line.empty()) {
 			continue;
@@ -470,15 +515,13 @@ check_manifest(fs::path root, fs::path manifest, Problems& problems, int& files)
 
 	vector<fs::path> paths;
 	map<fs::path, string> relative;
-	for (auto i = fs::recursive_directory_iterator(root); i != fs::recursive_directory_iterator(); ++i) {
-		if (fs::is_regular_file(i->path())) {
-			auto const rel = i->path().lexically_relative(root).generic_string();
-			if (listed.count(rel)) {
-				paths.push_back(i->path());
-				relative[i->path()] = rel;
-			} else {
-				problems.add(fmt::format("{} is not in the manifest", rel));
-			}
+	for (auto const& path: files_for_manifest(root, manifest)) {
+		auto const rel = path.lexically_relative(root).generic_string();
+		if (listed.count(rel)) {
+			paths.push_back(path);
+			relative[path] = rel;
+		} else {
+			problems.add(fmt::format("{} is not in the manifest", rel));
 		}
 	}
 	for (auto const& i: listed) {
@@ -490,7 +533,9 @@ check_manifest(fs::path root, fs::path manifest, Problems& problems, int& files)
 	for (auto const& i: hash_files(paths)) {
 		auto const& want = listed[relative[i.first]];
 		++files;
-		if (i.second.size != want.second) {
+		if (!i.second.error.empty()) {
+			problems.add(fmt::format("{} {}", relative[i.first], i.second.error));
+		} else if (i.second.size != want.second) {
 			problems.add(fmt::format("{} is {} bytes, the manifest says {}", relative[i.first], i.second.size, want.second));
 		} else if (i.second.digest != want.first) {
 			problems.add(fmt::format("{} has another SHA-256 than the manifest's", relative[i.first]));
@@ -513,12 +558,17 @@ dcdm_verify(fs::path dcdm, boost::optional<fs::path> manifest)
 		return result;
 	}
 
+	if (dcp::filesystem::exists(dcdm / "DCDM_INCOMPLETE.txt")) {
+		problems.add("DCDM_INCOMPLETE.txt says that the export did not finish");
+	}
+
 	auto const reels = dcdm_reel_directories(dcdm);
 	if (reels.size() != info.reel_frames.size()) {
 		problems.add(fmt::format("DCDM_INFO.txt gives {} reels, the folder has {}", info.reel_frames.size(), reels.size()));
 	}
 
 	std::vector<std::future<void>> jobs;
+	bool any_atmos = false;
 	for (size_t i = 0; i < std::min(reels.size(), info.reel_frames.size()); ++i) {
 		int const number = static_cast<int>(i) + 1;
 		check_pictures(reels[i], number, info, problems, jobs, result.files_checked);
@@ -526,9 +576,10 @@ dcdm_verify(fs::path dcdm, boost::optional<fs::path> manifest)
 		check_text(reels[i], number, problems, result.files_checked);
 
 		auto const atmos = reels[i] / "atmos.mxf";
-		if (info.atmos && !dcp::filesystem::exists(atmos)) {
+		if (info.atmos_reels.count(number) && !dcp::filesystem::exists(atmos)) {
 			problems.add(fmt::format("reel {}: no atmos.mxf, though DCDM_INFO.txt says there is Atmos", number));
 		} else if (dcp::filesystem::exists(atmos)) {
+			any_atmos = true;
 			++result.files_checked;
 			try {
 				dcp::AtmosAsset asset(atmos);
@@ -541,8 +592,21 @@ dcdm_verify(fs::path dcdm, boost::optional<fs::path> manifest)
 			}
 		}
 	}
-	for (auto& job: jobs) {
-		job.get();
+	/* Older DCDM_INFO.txt files do not say which reels have Atmos */
+	if (info.atmos && info.atmos_reels.empty() && !any_atmos) {
+		problems.add("no reel has atmos.mxf, though DCDM_INFO.txt says there is Atmos");
+	}
+	try {
+		for (auto& job: jobs) {
+			while (job.wait_for(std::chrono::milliseconds(100)) != std::future_status::ready) {
+				boost::this_thread::interruption_point();
+			}
+			job.get();
+		}
+	} catch (boost::thread_interrupted&) {
+		/* A Job was cancelled, and its thread must end soon */
+		problems.stop = true;
+		throw;
 	}
 
 	if (manifest) {
@@ -571,10 +635,14 @@ dcdm_verify_auxiliary(fs::path auxiliary, boost::optional<fs::path> manifest)
 	vector<string> lines;
 	boost::split(lines, string(text.begin(), text.end()), boost::is_any_of("\n"));
 	std::set<string> named;
-	boost::regex const use("^    .+ = (.+)$");
+	boost::regex const use("^    .+ = (.*)$");
 	for (auto const& line: lines) {
 		boost::smatch m;
 		if (boost::regex_match(line, m, use)) {
+			if (m[1].str().empty()) {
+				problems.add(fmt::format("AUXILIAR_INFO.txt gives no file in `{}'", boost::trim_copy(line)));
+				continue;
+			}
 			auto const path = fs::weakly_canonical(auxiliary / m[1].str());
 			named.insert(path.string());
 			++result.files_checked;
@@ -603,24 +671,104 @@ dcdm_verify_auxiliary(fs::path auxiliary, boost::optional<fs::path> manifest)
 }
 
 
+bool
+dcdm_can_verify(fs::path folder)
+{
+	if (dcp::filesystem::exists(folder / "ASSETMAP") || dcp::filesystem::exists(folder / "ASSETMAP.xml")) {
+		return false;
+	}
+	for (string file: { "DCDM_INFO.txt", "DCDM_INCOMPLETE.txt", "AUXILIAR_INFO.txt" }) {
+		if (dcp::filesystem::exists(folder / file)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+
+/** Add to @param found @param folder or, if it is not one to verify, those inside it.  Links are not followed, as
+ *  one can lead back to a folder that holds it.
+ */
+static
+void
+find_in(fs::path const& folder, vector<fs::path>& found)
+{
+	if (dcdm_can_verify(folder)) {
+		found.push_back(folder);
+		return;
+	}
+
+	for (auto const& i: dcp::filesystem::directory_iterator(folder)) {
+		boost::system::error_code ec;
+		if (fs::symlink_status(i.path(), ec).type() != fs::directory_file) {
+			continue;
+		}
+		try {
+			find_in(i.path(), found);
+		} catch (fs::filesystem_error&) {
+			/* A folder that we may not read */
+		}
+	}
+}
+
+
+vector<fs::path>
+dcdm_find(fs::path folder)
+{
+	vector<fs::path> found;
+	folder = dcdm_canonical_folder(folder);
+	if (dcp::filesystem::is_directory(folder)) {
+		find_in(folder, found);
+	}
+	std::sort(found.begin(), found.end());
+	return found;
+}
+
+
+DCDMVerification
+dcdm_verify_folder(fs::path folder, boost::optional<fs::path> manifest)
+{
+	return dcp::filesystem::exists(folder / "AUXILIAR_INFO.txt") ? dcdm_verify_auxiliary(folder, manifest) : dcdm_verify(folder, manifest);
+}
+
+
+void
+dcdm_verify_report(vector<std::pair<fs::path, DCDMVerification>> const& results, dcp::Formatter& formatter)
+{
+	auto document = formatter.document();
+	auto body = formatter.body();
+
+	formatter.heading("DCDM verification report");
+	for (auto const& result: results) {
+		formatter.subheading(formatter.process_string()(result.first.filename().string()));
+		auto list = formatter.unordered_list();
+		formatter.list_item(fmt::format("Files checked: {}", result.second.files_checked));
+		if (result.second.ok()) {
+			formatter.list_item("No errors found.", string("ok"));
+		}
+		for (auto const& problem: result.second.problems) {
+			formatter.list_item(formatter.process_string()(problem), string("error"));
+		}
+	}
+	formatter.finish();
+}
+
+
 void
 dcdm_write_manifest(fs::path root, fs::path manifest)
 {
-	vector<fs::path> paths;
-	for (auto i = fs::recursive_directory_iterator(root); i != fs::recursive_directory_iterator(); ++i) {
-		if (fs::is_regular_file(i->path())) {
-			paths.push_back(i->path());
-		}
-	}
-
-	auto const hashes = hash_files(paths);
+	auto const hashes = hash_files(files_for_manifest(root, manifest));
 	map<string, string> lines;
 	for (auto const& i: hashes) {
+		if (!i.second.error.empty()) {
+			throw std::runtime_error(fmt::format("{} {}", i.first.string(), i.second.error));
+		}
 		lines[i.first.lexically_relative(root).generic_string()] = fmt::format("{}  {}  {}\n", i.second.digest, i.second.size, i.first.lexically_relative(root).generic_string());
 	}
 
-	fs::ofstream out(manifest, std::ios::binary | std::ios::trunc);
+	string text;
 	for (auto const& line: lines) {
-		out << line.second;
+		text += line.second;
 	}
+	dcdm_write_file(manifest, text);
 }
