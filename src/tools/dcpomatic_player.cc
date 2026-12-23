@@ -130,6 +130,11 @@ enum {
 	ID_view_full_screen = DCPOMATIC_MAIN_MENU + 200,
 	ID_view_dual_screen,
 	ID_view_closed_captions,
+	ID_view_audio,
+	ID_view_audio_main,
+	ID_view_audio_hi,
+	ID_view_audio_vi,
+	ID_view_audio_atmos_reference,
 	ID_view_eye,
 	ID_view_eye_left,
 	ID_view_eye_right,
@@ -240,6 +245,10 @@ public:
 		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_full_screen, this), ID_view_full_screen);
 		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_dual_screen, this), ID_view_dual_screen);
 		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_closed_captions, this), ID_view_closed_captions);
+		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_audio_changed, this), ID_view_audio_main);
+		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_audio_changed, this), ID_view_audio_hi);
+		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_audio_changed, this), ID_view_audio_vi);
+		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_audio_changed, this), ID_view_audio_atmos_reference);
 		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_cpl, this, _1), ID_view_cpl, ID_view_cpl + MAX_CPLS);
 		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_eye_changed, this, _1), ID_view_eye_left);
 		Bind(wxEVT_MENU, boost::bind(&DOMFrame::view_eye_changed, this, _1), ID_view_eye_right);
@@ -580,6 +589,7 @@ public:
 		}
 
 		_viewer.set_film(_film);
+		update_view_audio_menu();
 		_viewer.seek(DCPTime(), true);
 		_viewer.set_eyes(_view_eye_left->IsChecked() ? Eyes::LEFT : Eyes::RIGHT);
 		_info->triggered_update();
@@ -720,6 +730,12 @@ private:
 		setup_menu();
 		view->AppendSeparator();
 		view->Append(ID_view_closed_captions, _("Closed captions..."));
+		auto audio_menu = new wxMenu;
+		_view_audio_main = audio_menu->AppendRadioItem(ID_view_audio_main, _("Main mix"));
+		_view_audio_hi = audio_menu->AppendRadioItem(ID_view_audio_hi, _("Hearing impaired (HI)"));
+		_view_audio_vi = audio_menu->AppendRadioItem(ID_view_audio_vi, _("Visually impaired (VI)"));
+		_view_audio_atmos_reference = audio_menu->AppendRadioItem(ID_view_audio_atmos_reference, _("Atmos"));
+		view->Append(ID_view_audio, _("Audio"), audio_menu);
 		_view_eye_menu = new wxMenu;
 		_view_eye_left = _view_eye_menu->AppendRadioItem(ID_view_eye_left, _("Left"));
 		_view_eye_menu->AppendRadioItem(ID_view_eye_right, _("Right"));
@@ -1037,6 +1053,51 @@ private:
 		_viewer.show_closed_captions();
 	}
 
+	void view_audio_changed()
+	{
+		if (_view_audio_hi->IsChecked()) {
+			_viewer.set_listen_to(dcp::Channel::HI);
+		} else if (_view_audio_vi->IsChecked()) {
+			_viewer.set_listen_to(dcp::Channel::VI);
+		} else if (_view_audio_atmos_reference->IsChecked()) {
+			_viewer.set_listen_to_atmos_reference(true);
+		} else {
+			_viewer.set_listen_to(boost::none);
+		}
+	}
+
+	/** Enable the HI, VI and Atmos reference choices only if the film has those channels mapped; fall back to the
+	 *  main mix if the one we were listening to has gone.
+	 */
+	void update_view_audio_menu()
+	{
+		auto const hi = _viewer.can_listen_to(dcp::Channel::HI);
+		auto const vi = _viewer.can_listen_to(dcp::Channel::VI);
+		_view_audio_hi->Enable(hi);
+		_view_audio_vi->Enable(vi);
+		auto const atmos_reference = _viewer.can_listen_to_atmos_reference();
+		_view_audio_atmos_reference->Enable(atmos_reference);
+		if (_viewer.listening_to_atmos_reference() && !atmos_reference) {
+			_viewer.set_listen_to(boost::none);
+		}
+
+		auto listen_to = _viewer.listen_to();
+		if ((listen_to == dcp::Channel::HI && !hi) || (listen_to == dcp::Channel::VI && !vi)) {
+			_viewer.set_listen_to(boost::none);
+			listen_to = boost::none;
+		}
+
+		if (_viewer.listening_to_atmos_reference()) {
+			_view_audio_atmos_reference->Check(true);
+		} else if (listen_to == dcp::Channel::HI) {
+			_view_audio_hi->Check(true);
+		} else if (listen_to == dcp::Channel::VI) {
+			_view_audio_vi->Check(true);
+		} else {
+			_view_audio_main->Check(true);
+		}
+	}
+
 	void tools_verify()
 	{
 		DCPOMATIC_ASSERT(!_film->content().empty());
@@ -1292,6 +1353,10 @@ private:
 	wxMenu* _file_menu = nullptr;
 	wxMenuItem* _view_cpl = nullptr;
 	wxMenu* _cpl_menu = nullptr;
+	wxMenuItem* _view_audio_main = nullptr;
+	wxMenuItem* _view_audio_hi = nullptr;
+	wxMenuItem* _view_audio_vi = nullptr;
+	wxMenuItem* _view_audio_atmos_reference = nullptr;
 	wxMenuItem* _view_eye = nullptr;
 	wxMenuItem* _view_eye_left = nullptr;
 	wxMenu* _view_eye_menu = nullptr;
