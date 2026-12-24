@@ -621,6 +621,17 @@ PlayerFrame::playlist_position_valid() const
 }
 
 
+/** @return the DCP at the playlist position, which is the film's content */
+shared_ptr<DCPContent>
+PlayerFrame::current_dcp() const
+{
+	DCPOMATIC_ASSERT(playlist_position_valid());
+	auto dcp = dynamic_pointer_cast<DCPContent>(_playlist[_playlist_position].first);
+	DCPOMATIC_ASSERT(dcp);
+	return dcp;
+}
+
+
 void
 PlayerFrame::examine_content()
 {
@@ -629,8 +640,7 @@ PlayerFrame::examine_content()
 	}
 
 	/* The film is made from the entry at _playlist_position, so examine that one */
-	auto dcp = dynamic_pointer_cast<DCPContent>(_playlist[_playlist_position].first);
-	DCPOMATIC_ASSERT(dcp);
+	auto dcp = current_dcp();
 	dcp->examine_again({}, true, _film);
 
 	/* Examining content re-creates the TextContent objects, so we must re-enable them */
@@ -821,8 +831,7 @@ PlayerFrame::file_add_kdm()
 
 	if (dialog.show()) {
 		DCPOMATIC_ASSERT(!_playlist.empty());
-		auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist[_playlist_position].first);
-		DCPOMATIC_ASSERT(dcp);
+		auto dcp = current_dcp();
 		try {
 			dcp::ScopeGuard sg([this]() {
 				_viewer.set_coalesce_player_changes(false);
@@ -935,8 +944,7 @@ void
 PlayerFrame::view_cpl(wxCommandEvent& ev)
 {
 	DCPOMATIC_ASSERT(!_playlist.empty());
-	auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist[_playlist_position].first);
-	DCPOMATIC_ASSERT(dcp);
+	auto dcp = current_dcp();
 	auto cpls = dcp->cpls();
 	int id = ev.GetId() - ID_view_cpl;
 	DCPOMATIC_ASSERT(id >= 0);

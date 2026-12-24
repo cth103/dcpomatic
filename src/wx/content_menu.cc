@@ -395,12 +395,11 @@ ContentMenu::find_missing()
 	dcpomatic::find_missing(film->content(), path);
 }
 
-/** Examine @p content again, in the film that the menu is for */
+/** Examine @p content again, in the film that the menu is for (if that film still exists) */
 void
 ContentMenu::examine_in_film(shared_ptr<Content> content)
 {
 	auto film = _film.lock();
-	DCPOMATIC_ASSERT(film);
 	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{content}, false, film));
 }
 
