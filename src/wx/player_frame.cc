@@ -813,7 +813,8 @@ PlayerFrame::file_add_ov()
 			return;
 		}
 
-		auto job = make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, true);
+		/* The content is in _film, so it is set up again there; take_playlist_entry() then makes the film again anyway */
+		auto job = make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, true, _film);
 		_examine_job_connection = job->Finished.connect(boost::bind(&PlayerFrame::take_playlist_entry, this));
 		JobManager::instance()->add(job);
 

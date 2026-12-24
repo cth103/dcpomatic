@@ -138,8 +138,8 @@ BOOST_AUTO_TEST_CASE(reexamine_still_test)
 
 
 /** Content examined by the player, with the film it is in, gets its audio mapping set up again by
- *  reset_after_examine(), which must also tell the listeners about it.  The signal is counted only
- *  after examine(), which signals on its own.
+ *  reset_after_examine(), which must also tell the listeners about it.  The connection is made after
+ *  examine(), so only the signal from reset_after_examine() is counted.
  */
 BOOST_AUTO_TEST_CASE(reexamine_reset_after_examine_test)
 {
