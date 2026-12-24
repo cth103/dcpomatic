@@ -96,13 +96,16 @@ public:
 	/** Adapt anything about this content just before it's added to the given film */
 	virtual void prepare_for_add_to_film(std::shared_ptr<const Film>) {}
 
-	/** Examine this content again.
-	 *  @param film If not null, also call reset_after_examine(film).  Callers pass the film that the content is in.
+	/** Examine this content again.  Examination throws away the audio mapping and the length of still
+	 *  images, so when the content is in a film, reset_after_examine() sets them up again.
+	 *  @param film If not null, also call reset_after_examine(film).  A null film means the film has
+	 *  gone (the job holds it weakly), so there is nothing to set up again.
 	 */
 	void examine_again(std::shared_ptr<Job> job, bool tolerant, std::shared_ptr<const Film> film);
 
 	/** Set up again what examination threw away (the audio mapping and the length of still images),
 	 *  for content that is already in the given film, and tell the listeners that its audio streams have changed.
+	 *  Only those steps are repeated: the rest of adding content to a film is in Film::add_content().
 	 */
 	void reset_after_examine(std::shared_ptr<const Film> film);
 

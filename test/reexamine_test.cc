@@ -32,6 +32,7 @@
 #include "lib/film.h"
 #include "lib/job_manager.h"
 #include "lib/make_dcp.h"
+#include "lib/transcode_job.h"
 #include "lib/video_content.h"
 #include "test.h"
 #include <boost/test/unit_test.hpp>

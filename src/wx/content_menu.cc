@@ -395,13 +395,21 @@ ContentMenu::find_missing()
 	dcpomatic::find_missing(film->content(), path);
 }
 
+/** Examine @p content again, in the film that the menu is for */
 void
-ContentMenu::re_examine()
+ContentMenu::examine_in_film(shared_ptr<Content> content)
 {
 	auto film = _film.lock();
 	DCPOMATIC_ASSERT(film);
+	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{content}, false, film));
+}
+
+
+void
+ContentMenu::re_examine()
+{
 	for (auto i: _content) {
-		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{i}, false, film));
+		examine_in_film(i);
 	}
 }
 
@@ -470,9 +478,7 @@ ContentMenu::kdm()
 
 	dcp->add_kdm(*kdm);
 
-	auto film = _film.lock();
-	DCPOMATIC_ASSERT(film);
-	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, film));
+	examine_in_film(dcp);
 }
 
 void
@@ -488,9 +494,7 @@ ContentMenu::ov()
 
 	if (dialog.show()) {
 		dcp->add_ov(dialog.path());
-		auto film = _film.lock();
-		DCPOMATIC_ASSERT(film);
-		JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, film));
+		examine_in_film(dcp);
 	}
 }
 
@@ -556,9 +560,7 @@ ContentMenu::cpl_selected(wxCommandEvent& ev)
 	DCPOMATIC_ASSERT(ev.GetId() < int(DCPOMATIC_CPL_MENU + cpls.size()));
 	dcp->set_cpl(cpls[ev.GetId() - DCPOMATIC_CPL_MENU]);
 
-	auto film = _film.lock();
-	DCPOMATIC_ASSERT(film);
-	JobManager::instance()->add(make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, false, film));
+	examine_in_film(dcp);
 }
 
 

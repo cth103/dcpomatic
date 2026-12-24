@@ -29,9 +29,7 @@ class Film;
 class ExamineContentJob : public Job
 {
 public:
-	/** @param film Film that the content is already in, if there is one.  Examination throws away the
-	 *  content's audio mapping and the length of still images, so in this case they need to be set up again.
-	 */
+	/** @param film Film that the content is already in, if there is one; see Content::examine_again() */
 	ExamineContentJob(std::vector<std::shared_ptr<Content>> content, bool tolerant, std::weak_ptr<const Film> film = {});
 	~ExamineContentJob();
 

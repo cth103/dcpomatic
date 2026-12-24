@@ -821,7 +821,7 @@ PlayerFrame::file_add_kdm()
 
 	if (dialog.show()) {
 		DCPOMATIC_ASSERT(!_playlist.empty());
-		auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
+		auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist[_playlist_position].first);
 		DCPOMATIC_ASSERT(dcp);
 		try {
 			dcp::ScopeGuard sg([this]() {
@@ -935,7 +935,7 @@ void
 PlayerFrame::view_cpl(wxCommandEvent& ev)
 {
 	DCPOMATIC_ASSERT(!_playlist.empty());
-	auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
+	auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist[_playlist_position].first);
 	DCPOMATIC_ASSERT(dcp);
 	auto cpls = dcp->cpls();
 	int id = ev.GetId() - ID_view_cpl;
@@ -1427,7 +1427,8 @@ PlayerFrame::load_pair_playlist(vector<pair<string, optional<float>>> const& pla
 			if (kdm) {
 				try {
 					dcp->add_kdm(*kdm);
-					dcp->examine(shared_ptr<Job>(), true); /* Only in the playlist here, not in a film: nothing to set up again */
+					/* Only in the playlist here, not in a film: nothing to set up again */
+					dcp->examine(shared_ptr<Job>(), true);
 				} catch (KDMError& e) {
 					error_dialog(this, _("Could not load KDM."));
 				}
