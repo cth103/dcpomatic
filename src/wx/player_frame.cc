@@ -614,16 +614,34 @@ PlayerFrame::add_kdms(vector<boost::filesystem::path> const& paths)
 }
 
 
+bool
+PlayerFrame::playlist_position_valid() const
+{
+	return _playlist_position >= 0 && _playlist_position < static_cast<int>(_playlist.size());
+}
+
+
+/** @return the DCP at the playlist position, which is the film's content */
+shared_ptr<DCPContent>
+PlayerFrame::current_dcp() const
+{
+	DCPOMATIC_ASSERT(playlist_position_valid());
+	auto dcp = dynamic_pointer_cast<DCPContent>(_playlist[_playlist_position].first);
+	DCPOMATIC_ASSERT(dcp);
+	return dcp;
+}
+
+
 void
 PlayerFrame::examine_content()
 {
-	if (_playlist.empty()) {
+	if (!playlist_position_valid()) {
 		return;
 	}
 
-	auto dcp = dynamic_pointer_cast<DCPContent>(_playlist.front().first);
-	DCPOMATIC_ASSERT(dcp);
-	dcp->examine({}, true);
+	/* The film is made from the entry at _playlist_position, so examine that one */
+	auto dcp = current_dcp();
+	dcp->examine_again({}, true, _film);
 
 	/* Examining content re-creates the TextContent objects, so we must re-enable them */
 	for (auto i: dcp->text) {
@@ -785,9 +803,7 @@ PlayerFrame::file_add_ov()
 	}
 
 	if (r == wxID_OK) {
-		DCPOMATIC_ASSERT(!_playlist.empty());
-		auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
-		DCPOMATIC_ASSERT(dcp);
+		auto dcp = current_dcp();
 
 		try {
 			dcp->add_ov(wx_to_std(dialog.GetPath()));
@@ -796,6 +812,7 @@ PlayerFrame::file_add_ov()
 			return;
 		}
 
+		/* No film: take_playlist_entry() makes the film again at Finished, and the viewer may still be reading this one */
 		auto job = make_shared<ExamineContentJob>(vector<shared_ptr<Content>>{dcp}, true);
 		_examine_job_connection = job->Finished.connect(boost::bind(&PlayerFrame::take_playlist_entry, this));
 		JobManager::instance()->add(job);
@@ -813,8 +830,7 @@ PlayerFrame::file_add_kdm()
 
 	if (dialog.show()) {
 		DCPOMATIC_ASSERT(!_playlist.empty());
-		auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
-		DCPOMATIC_ASSERT(dcp);
+		auto dcp = current_dcp();
 		try {
 			dcp::ScopeGuard sg([this]() {
 				_viewer.set_coalesce_player_changes(false);
@@ -926,9 +942,7 @@ PlayerFrame::edit_preferences()
 void
 PlayerFrame::view_cpl(wxCommandEvent& ev)
 {
-	DCPOMATIC_ASSERT(!_playlist.empty());
-	auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
-	DCPOMATIC_ASSERT(dcp);
+	auto dcp = current_dcp();
 	auto cpls = dcp->cpls();
 	int id = ev.GetId() - ID_view_cpl;
 	DCPOMATIC_ASSERT(id >= 0);
@@ -1067,9 +1081,7 @@ PlayerFrame::view_closed_captions()
 void
 PlayerFrame::tools_verify()
 {
-	DCPOMATIC_ASSERT(!_playlist.empty());
-	auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
-	DCPOMATIC_ASSERT(dcp);
+	auto dcp = current_dcp();
 
 	VerifyDCPDialog dialog(this, _("Verify DCP"), dcp->directories(), _kdms);
 	dialog.ShowModal();
@@ -1079,9 +1091,7 @@ PlayerFrame::tools_verify()
 void
 PlayerFrame::tools_audio_graph()
 {
-	DCPOMATIC_ASSERT(!_playlist.empty());
-	auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
-	DCPOMATIC_ASSERT(dcp);
+	auto dcp = current_dcp();
 
 	_audio_dialog.reset(this, _film, dcp);
 	_audio_dialog->Seek.connect(boost::bind(&FilmViewer::seek, &_viewer, _1, true));
@@ -1419,6 +1429,7 @@ PlayerFrame::load_pair_playlist(vector<pair<string, optional<float>>> const& pla
 			if (kdm) {
 				try {
 					dcp->add_kdm(*kdm);
+					/* Only in the playlist here, not in a film: nothing to set up again */
 					dcp->examine(shared_ptr<Job>(), true);
 				} catch (KDMError& e) {
 					error_dialog(this, _("Could not load KDM."));
@@ -1467,7 +1478,7 @@ PlayerFrame::take_playlist_entry()
 {
 	boost::optional<float> crop_to_ratio;
 
-	if (_playlist_position < 0 || _playlist_position >= static_cast<int>(_playlist.size())) {
+	if (!playlist_position_valid()) {
 		_film = std::make_shared<Film>(boost::none);
 	} else {
 		auto const entry = _playlist[_playlist_position];

@@ -38,6 +38,7 @@ LIBDCP_ENABLE_WARNINGS
 
 class wxPreferencesEditor;
 class PlayerInformation;
+class DCPContent;
 
 
 namespace dcpomatic {
@@ -133,6 +134,8 @@ private:
 	bool take_playlist_entry();
 	void prepare_to_play_film(boost::optional<float> crop_to_ratio);
 	void viewer_finished();
+	bool playlist_position_valid() const;
+	std::shared_ptr<DCPContent> current_dcp() const;
 
 	wxFrame* _dual_screen = nullptr;
 	bool _update_news_requested = false;
