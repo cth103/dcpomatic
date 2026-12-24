@@ -803,7 +803,6 @@ PlayerFrame::file_add_ov()
 	}
 
 	if (r == wxID_OK) {
-		DCPOMATIC_ASSERT(!_playlist.empty());
 		auto dcp = current_dcp();
 
 		try {
@@ -943,7 +942,6 @@ PlayerFrame::edit_preferences()
 void
 PlayerFrame::view_cpl(wxCommandEvent& ev)
 {
-	DCPOMATIC_ASSERT(!_playlist.empty());
 	auto dcp = current_dcp();
 	auto cpls = dcp->cpls();
 	int id = ev.GetId() - ID_view_cpl;
@@ -1083,7 +1081,6 @@ PlayerFrame::view_closed_captions()
 void
 PlayerFrame::tools_verify()
 {
-	DCPOMATIC_ASSERT(!_playlist.empty());
 	auto dcp = current_dcp();
 
 	VerifyDCPDialog dialog(this, _("Verify DCP"), dcp->directories(), _kdms);
@@ -1094,7 +1091,6 @@ PlayerFrame::tools_verify()
 void
 PlayerFrame::tools_audio_graph()
 {
-	DCPOMATIC_ASSERT(!_playlist.empty());
 	auto dcp = current_dcp();
 
 	_audio_dialog.reset(this, _film, dcp);

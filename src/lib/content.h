@@ -98,8 +98,8 @@ public:
 
 	/** Examine this content again.  Examination throws away the audio mapping and the length of still
 	 *  images, so when the content is in a film, reset_after_examine() sets them up again.
-	 *  @param film If not null, also call reset_after_examine(film).  A null film means the film has
-	 *  gone (the job holds it weakly), so there is nothing to set up again.
+	 *  @param film If not null, also call reset_after_examine(film).  A null film means that the content
+	 *  is not in a film, or that the film has gone (the job holds it weakly): nothing to set up again.
 	 */
 	void examine_again(std::shared_ptr<Job> job, bool tolerant, std::shared_ptr<const Film> film);
 

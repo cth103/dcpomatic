@@ -95,6 +95,15 @@ film_with_dcp(string name)
 }
 
 
+/** @return the DCP made by film_with_dcp(), as content */
+static
+shared_ptr<DCPContent>
+dcp_content_of(shared_ptr<Film> film)
+{
+	return make_shared<DCPContent>(film->dir(film->dcp_name()));
+}
+
+
 BOOST_AUTO_TEST_CASE(reexamine_ffmpeg_test)
 {
 	string const name = "reexamine_ffmpeg_test";
@@ -112,7 +121,7 @@ BOOST_AUTO_TEST_CASE(reexamine_dcp_test)
 {
 	auto source = film_with_dcp("reexamine_dcp_test_source");
 	auto const dir = source->dir(source->dcp_name());
-	auto film = new_test_film("reexamine_dcp_test", { make_shared<DCPContent>(dir) });
+	auto film = new_test_film("reexamine_dcp_test", { dcp_content_of(source) });
 
 	auto const mapped = film->mapped_audio_channels();
 	BOOST_REQUIRE(!mapped.empty());
@@ -144,7 +153,7 @@ BOOST_AUTO_TEST_CASE(reexamine_still_test)
 BOOST_AUTO_TEST_CASE(reexamine_reset_after_examine_test)
 {
 	auto source = film_with_dcp("reexamine_reset_after_examine_test_source");
-	auto dcp = make_shared<DCPContent>(source->dir(source->dcp_name()));
+	auto dcp = dcp_content_of(source);
 	auto film = new_test_film("reexamine_reset_after_examine_test", { dcp });
 	auto const mapped = film->mapped_audio_channels();
 	BOOST_REQUIRE(!mapped.empty());
