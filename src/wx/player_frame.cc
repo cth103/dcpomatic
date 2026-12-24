@@ -804,8 +804,7 @@ PlayerFrame::file_add_ov()
 
 	if (r == wxID_OK) {
 		DCPOMATIC_ASSERT(!_playlist.empty());
-		auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
-		DCPOMATIC_ASSERT(dcp);
+		auto dcp = current_dcp();
 
 		try {
 			dcp->add_ov(wx_to_std(dialog.GetPath()));
@@ -1084,8 +1083,7 @@ void
 PlayerFrame::tools_verify()
 {
 	DCPOMATIC_ASSERT(!_playlist.empty());
-	auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
-	DCPOMATIC_ASSERT(dcp);
+	auto dcp = current_dcp();
 
 	VerifyDCPDialog dialog(this, _("Verify DCP"), dcp->directories(), _kdms);
 	dialog.ShowModal();
@@ -1096,8 +1094,7 @@ void
 PlayerFrame::tools_audio_graph()
 {
 	DCPOMATIC_ASSERT(!_playlist.empty());
-	auto dcp = std::dynamic_pointer_cast<DCPContent>(_playlist.front().first);
-	DCPOMATIC_ASSERT(dcp);
+	auto dcp = current_dcp();
 
 	_audio_dialog.reset(this, _film, dcp);
 	_audio_dialog->Seek.connect(boost::bind(&FilmViewer::seek, &_viewer, _1, true));
