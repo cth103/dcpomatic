@@ -328,7 +328,7 @@ def make_spec(filename, version, target, options, requires=None):
     print('%{_bindir}/dcpomatic2_kdm_inspect', file=f)
     print('%{_bindir}/dcpomatic2_map', file=f)
     print('%{_bindir}/dcpomatic2_disk', file=f)
-    print('%caps(cap_dac_override=ep) %{_bindir}/dcpomatic2_disk_writer', file=f)
+    print('%caps(cap_dac_override=p) %{_bindir}/dcpomatic2_disk_writer', file=f)
     print('%{_datadir}/applications/dcpomatic2.desktop', file=f)
     print('%{_datadir}/applications/dcpomatic2_batch.desktop', file=f)
     print('%{_datadir}/applications/dcpomatic2_editor.desktop', file=f)
@@ -407,7 +407,7 @@ def make_spec(filename, version, target, options, requires=None):
     print('', file=f)
     print('%post', file=f)
     print('/bin/touch --no-create %{_datadir}/icons/hicolor &>/dev/null || :', file=f)
-    print('setcap "cap_dac_override+ep cap_sys_admin+ep" /usr/bin/dcpomatic2_disk_writer', file=f)
+    print('setcap "cap_dac_override+p cap_sys_admin+p" /usr/bin/dcpomatic2_disk_writer', file=f)
     print('', file=f)
     print('%postun', file=f)
     print('if [ $1 -eq 0 ] ; then', file=f)
@@ -696,7 +696,7 @@ def package_debian(target, cpu, version, options):
         with open('debian/postinst', 'w') as f:
             print('#!/bin/sh', file=f)
             # Get the required capability to write to disks
-            print('setcap "cap_dac_override+ep cap_sys_admin+ep" /usr/bin/dcpomatic2_disk_writer', file=f)
+            print('setcap "cap_dac_override+p cap_sys_admin+p" /usr/bin/dcpomatic2_disk_writer', file=f)
     target.command('./waf dist')
     with open('debian/files', 'w') as f:
         suffix = '' if options['gui'] else '-cli'
