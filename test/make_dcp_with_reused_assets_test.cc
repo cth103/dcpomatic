@@ -25,9 +25,11 @@
  */
 
 
+#include "lib/config.h"
 #include "lib/content_factory.h"
 #include "lib/dcp_content.h"
 #include "lib/film.h"
+#include "lib/make_dcp.h"
 #include "lib/text_content.h"
 #include "test.h"
 #include <dcp/cpl.h>
@@ -310,6 +312,29 @@ BOOST_AUTO_TEST_CASE(reuse_dcp_asset_atmos_test6)
 	content->set_trim_start(dcpomatic::ContentTime::from_seconds(1));
 	sound->set_position(film, dcpomatic::DCPTime());
 	make_and_verify_dcp(film, { dcp::VerificationNote::Code::MISSING_CPL_METADATA, dcp::VerificationNote::Code::MISSING_SUBTITLE_LANGUAGE, dcp::VerificationNote::Code::INVALID_SUBTITLE_FIRST_TEXT_TIME });
+
+	BOOST_REQUIRE(!atmos_asset_id(film).empty());
+	BOOST_CHECK(atmos_asset_id(film) != atmos_asset_id(input));
+}
+
+
+/** No Atmos pass-through from an encrypted DCP to an unencrypted one */
+BOOST_AUTO_TEST_CASE(reuse_dcp_asset_atmos_test7)
+{
+	auto input = new_test_film("reuse_dcp_asset_atmos_test7_input", content_factory("test/data/atmos_0.mxf"));
+	input->set_encrypt_sound(true);
+	make_dcp(input, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+
+	auto const cpl = find_file(input->dir(input->dcp_name()), "cpl_");
+	auto const kdm = input->make_kdm(cpl, dcp::LocalTime("2030-01-01T01:00:00+00:00"), dcp::LocalTime("2031-01-01T01:00:00+00:00"));
+	auto content = std::make_shared<DCPContent>(input->dir(input->dcp_name()));
+	content->add_kdm(kdm.encrypt(Config::instance()->signer_chain(), Config::instance()->decryption_chain()->leaf(), {}, dcp::Formulation::MODIFIED_TRANSITIONAL_1, true, 0));
+
+	auto film = new_test_film("reuse_dcp_asset_atmos_test7", { content });
+	film->set_reuse_behaviour(Film::ReuseBehaviour::COPY);
+	film->set_interop(false);
+	make_and_verify_dcp(film, { dcp::VerificationNote::Code::MISSING_CPL_METADATA });
 
 	BOOST_REQUIRE(!atmos_asset_id(film).empty());
 	BOOST_CHECK(atmos_asset_id(film) != atmos_asset_id(input));
