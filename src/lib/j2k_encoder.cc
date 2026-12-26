@@ -138,8 +138,22 @@ J2KEncoder::servers_list_changed()
 {
 	auto config = Config::instance();
 
-	auto const openjpeg = (config->enable_gpu() || config->only_servers_encode()) ? 0 : config->master_encoding_threads();
-	auto const gpu = config->enable_gpu() ? config->master_encoding_threads() : 0;
+	int openjpeg = 0;
+	int gpu = 0;
+
+	if (config->enable_gpu() && config->gpu_library() == GPULibrary::METAL) {
+		/* Metal (via OpenJPEG) */
+		openjpeg = config->master_encoding_threads();
+	} else if (config->enable_gpu()) {
+		/* Other GPU */
+		gpu = config->master_encoding_threads();
+	} else {
+		openjpeg = config->master_encoding_threads();
+	}
+
+	if (config->only_servers_encode()) {
+		openjpeg = gpu = 0;
+	}
 
 	LOG_GENERAL("Thread counts from: openjpeg={}, only_servers={}, master={}", config->enable_gpu() ? "yes" : "no", config->only_servers_encode() ? "yes" : "no", config->master_encoding_threads());
 	remake_threads(openjpeg, gpu, EncodeServerFinder::instance()->servers());
