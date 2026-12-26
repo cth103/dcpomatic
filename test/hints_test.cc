@@ -576,7 +576,7 @@ BOOST_AUTO_TEST_CASE(hints_atmos_in_some_reels_of_a_dcp)
 	auto all_dcp = make_shared<DCPContent>(all->dir(all->dcp_name()));
 	auto all_film = new_test_film("hints_atmos_in_all_reels_of_a_dcp", { all_dcp });
 	BOOST_CHECK(!has_atmos_in_some_reels_hint(get_hints(all_film)));
-	/* and its metadata is as it was before this was kept */
+	/* Nothing is written to the metadata when all the reels have Atmos */
 	all_film->write_metadata();
 	BOOST_CHECK(dcp::file_to_string(all_film->file("metadata.xml")).find("ReelAtmos") == string::npos);
 

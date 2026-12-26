@@ -25,6 +25,7 @@
 #include "exceptions.h"
 #include "ffmpeg_image_proxy.h"
 #include "image.h"
+#include "maths_util.h"
 #include "memory_util.h"
 #include "video_filter_graph.h"
 #include <dcp/warnings.h>
@@ -92,7 +93,7 @@ int
 FFmpegImageProxy::avio_read(uint8_t* buffer, int const amount)
 {
 	int const to_do = min(static_cast<int64_t>(amount), static_cast<int64_t>(_data.size()) - _pos);
-	if (to_do == 0) {
+	if (to_do <= 0) {
 		return AVERROR_EOF;
 	}
 	memcpy(buffer, _data.data() + _pos, to_do);
@@ -115,6 +116,11 @@ FFmpegImageProxy::avio_seek(int64_t const pos, int whence)
 	case SEEK_END:
 		_pos = _data.size() - pos;
 		break;
+	}
+
+	if (_pos < 0 || _pos >= _data.size()) {
+		_pos = clamp(_pos, static_cast<int64_t>(0), static_cast<int64_t>(_data.size()));
+		return AVERROR(EINVAL);
 	}
 
 	return _pos;

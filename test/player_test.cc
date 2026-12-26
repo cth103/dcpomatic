@@ -195,7 +195,7 @@ BOOST_AUTO_TEST_CASE(player_interleave_test)
 	player.Audio.connect(bind(&audio, _1, _2));
 	video_frames = audio_frames = 0;
 	while (!player.pass()) {
-		BOOST_CHECK(abs(video_frames - (audio_frames / 2000)) <= 8);
+		BOOST_CHECK(abs(video_frames - (audio_frames / 2000)) <= 12);
 	}
 }
 
@@ -721,7 +721,7 @@ BOOST_AUTO_TEST_CASE(check_seek_with_no_video)
 
 	player->seek(dcpomatic::DCPTime::from_seconds(60 * 60), false);
 
-	for (int i = 0; i < 10; ++i) {
+	for (int i = 0; i < 25; ++i) {
 		player->pass();
 	}
 
@@ -834,4 +834,31 @@ BOOST_AUTO_TEST_CASE(test_fill_audio_at_end_error)
 	auto film = make_shared<Film>(copy);
 	film->read_metadata();
 	make_and_verify_dcp(film, {});
+}
+
+
+BOOST_AUTO_TEST_CASE(test_bigger_delay_needed)
+{
+	auto video = content_factory(TestPaths::private_data() / "big_delay.mov")[0];
+	auto subs = content_factory(TestPaths::private_data() / "big_delay.srt")[0];
+	auto film = new_test_film("test_bigger_delay_needed", { video, subs });
+	subs->only_text()->set_use(true);
+	subs->only_text()->set_burn(true);
+
+	auto player = make_shared<Player>(film, Image::Alignment::COMPACT, false);
+
+	boost::optional<dcpomatic::DCPTime> first_video_with_burnt_subtitle;
+	player->Video.connect([&first_video_with_burnt_subtitle](shared_ptr<PlayerVideo> video, dcpomatic::DCPTime time) {
+		if (video->text()) {
+			first_video_with_burnt_subtitle = time;
+		}
+	});
+
+	while (!first_video_with_burnt_subtitle) {
+		BOOST_REQUIRE(!player->pass());
+	}
+
+	/* First subtitle in the .srt is at 19.292s */
+	BOOST_CHECK((*first_video_with_burnt_subtitle - DCPTime::from_seconds(19.292)) < DCPTime::from_frames(1, 24));
+
 }

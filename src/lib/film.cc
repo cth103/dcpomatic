@@ -28,6 +28,7 @@
 #include "atmos_content.h"
 #include "audio_content.h"
 #include "audio_processor.h"
+#include "audio_util.h"
 #include "change_signaller.h"
 #include "cinema.h"
 #include "config.h"
@@ -41,6 +42,7 @@
 #include "environment_info.h"
 #include "examine_content_job.h"
 #include "exceptions.h"
+#include "ffmpeg_audio_stream.h"
 #include "ffmpeg_content.h"
 #include "ffmpeg_subtitle_stream.h"
 #include "file_log.h"
@@ -935,7 +937,7 @@ Film::closed_text_languages(bool* caption) const
 
 /** @return a ISDCF-compliant name for a DCP of this film */
 string
-Film::isdcf_name(bool if_created_now, bool multiple_open_text_languages) const
+Film::isdcf_name(bool if_created_now) const
 {
 	string isdcf_name;
 
@@ -954,7 +956,7 @@ Film::isdcf_name(bool if_created_now, bool multiple_open_text_languages) const
 
 	/* Add each word to fixed_name */
 	for (auto i: words) {
-		string w = i;
+		string w = careful_string_filter(i, L"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-");
 
 		/* First letter is always capitalised */
 		w[0] = toupper(w[0]);
@@ -981,7 +983,7 @@ Film::isdcf_name(bool if_created_now, bool multiple_open_text_languages) const
 		}
 	}
 
-	isdcf_name += careful_string_filter(fixed_name, L"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-").substr(0, Config::instance()->isdcf_name_part_length());
+	isdcf_name += fixed_name.substr(0, Config::instance()->isdcf_name_part_length());
 
 	if (dcp_content_type()) {
 		isdcf_name += "_" + dcp_content_type()->isdcf_name();
@@ -1094,7 +1096,7 @@ Film::isdcf_name(bool if_created_now, bool multiple_open_text_languages) const
 
 	if (open_langs.first && open_langs.first->language()) {
 		isdcf_name += "-" + entry_for_open_language(*open_langs.first, burnt_in);
-		if (multiple_open_text_languages) {
+		if (Config::instance()->add_multiple_open_text_languages_to_isdcf_name()) {
 			for (auto const& lang: open_langs.second) {
 				if (lang.language()) {
 					isdcf_name += "-" + entry_for_open_language(lang, burnt_in);
@@ -1188,11 +1190,11 @@ Film::isdcf_name(bool if_created_now, bool multiple_open_text_languages) const
 
 /** @return name to give the DCP */
 string
-Film::dcp_name(bool if_created_now, bool multiple_open_text_languages) const
+Film::dcp_name(bool if_created_now) const
 {
 	string unfiltered;
 	if (use_isdcf_name()) {
-		return careful_string_filter(isdcf_name(if_created_now, multiple_open_text_languages));
+		return careful_string_filter(isdcf_name(if_created_now));
 	}
 
 	return careful_string_filter(name());
@@ -1581,6 +1583,7 @@ void
 Film::add_content(vector<shared_ptr<Content>> const& content)
 {
 	bool any_atmos = false;
+	bool mapped_to_seven_one = false;
 
 	for (auto c: content) {
 		if (_template_film) {
@@ -1593,11 +1596,28 @@ Film::add_content(vector<shared_ptr<Content>> const& content)
 		if (c->atmos) {
 			any_atmos = true;
 		}
+
+		if (c->audio) {
+			for (auto stream: c->audio->streams()) {
+				if (auto ffmpeg_stream = dynamic_pointer_cast<FFmpegAudioStream>(stream)) {
+					if (channel_layout_equals(ffmpeg_stream->channel_layout, AV_CHANNEL_LAYOUT_7POINT1)) {
+						/* We deliberately treated this file as 7.1 so make sure we have enough
+						 * film channels so we can see the result of the mapping.
+						 */
+						mapped_to_seven_one = true;
+					}
+				}
+			}
+		}
 	}
 
 	_playlist->add_at_end(shared_from_this(), content);
 	maybe_set_container_and_resolution();
 	maybe_set_interop();
+
+	if (mapped_to_seven_one && _audio_channels < 12) {
+		set_audio_channels(12);
+	}
 
 	if (any_atmos) {
 		if (_audio_channels < 14) {
@@ -2564,7 +2584,7 @@ Film::set_audio_frame_rate(int rate)
 bool
 Film::has_sign_language_video_channel() const
 {
-	return _audio_channels >= static_cast<int>(dcp::Channel::SIGN_LANGUAGE);
+	return _audio_channels > static_cast<int>(dcp::Channel::SIGN_LANGUAGE);
 }
 
 

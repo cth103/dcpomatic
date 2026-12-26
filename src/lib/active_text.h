@@ -48,7 +48,7 @@ public:
 	ActiveText(ActiveText&& other);
 	ActiveText& operator=(ActiveText&& other);
 
-	std::list<PlayerText> get_burnt(dcpomatic::DCPTimePeriod period, bool always_burn_captions) const;
+	std::list<PlayerText> get_burnt(dcpomatic::DCPTimePeriod period, bool always_burn_captions);
 	void clear_before(dcpomatic::DCPTime time);
 	void clear();
 	void add_from(std::weak_ptr<const TextContent> content, PlayerText ps, dcpomatic::DCPTime from);
@@ -69,6 +69,7 @@ private:
 		PlayerText subs;
 		dcpomatic::DCPTime from;
 		boost::optional<dcpomatic::DCPTime> to;
+		bool taken = false;
 	};
 
 	typedef std::map<std::weak_ptr<const TextContent>, std::list<Period>, std::owner_less<std::weak_ptr<const TextContent>>> Map;
