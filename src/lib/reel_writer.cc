@@ -382,6 +382,11 @@ ReelWriter::write(shared_ptr<const dcp::AtmosFrame> atmos, AtmosMetadata metadat
 void
 ReelWriter::write(shared_ptr<dcp::MonoMPEG2PictureFrame> image)
 {
+	if (!_mpeg2_picture_asset_writer) {
+		/* We're not writing any data */
+		return;
+	}
+
 	_mpeg2_picture_asset_writer->write(image->data(), image->size());
 }
 
