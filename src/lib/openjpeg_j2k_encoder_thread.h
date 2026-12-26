@@ -26,10 +26,14 @@
 class DCPVideo;
 
 
-class CPUJ2KEncoderThread : public J2KSyncEncoderThread
+/** Thread for encoding with OpenJPEG.  This is mostly done on the CPU, but can
+ *  also be GPU-acclerated when we are using the optional Metal encoder mode of
+ *  the special OpenJPEG branch we use.
+ */
+class OpenJPEGJ2KEncoderThread : public J2KSyncEncoderThread
 {
 public:
-	CPUJ2KEncoderThread(J2KEncoder& encoder);
+	OpenJPEGJ2KEncoderThread(J2KEncoder& encoder);
 
 	void log_thread_start() const override;
 	std::shared_ptr<dcp::ArrayData> encode(DCPVideo const& frame) override;
