@@ -819,7 +819,7 @@ def post(ctx):
         ctx.exec_command('/sbin/ldconfig')
         exe = os.path.join(ctx.env['INSTALL_PREFIX'], 'bin/dcpomatic2_disk_writer')
         if os.path.exists(exe):
-            os.system('setcap "cap_dac_override+ep cap_sys_admin+ep" %s' % exe)
+            os.system('setcap "cap_dac_override+p cap_sys_admin+p" %s' % exe)
 
 def pot(bld):
     bld.recurse('src')

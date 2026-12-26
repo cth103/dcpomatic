@@ -20,6 +20,7 @@
 
 
 #include "cross.h"
+#include "dcpomatic_assert.h"
 #include "dcpomatic_log.h"
 #include "digester.h"
 #include "disk_writer_messages.h"
@@ -328,15 +329,22 @@ try
 	parts.division[2] = 0;
 	parts.division[3] = 0;
 
-	/* XXX: not sure if disk_id matters */
-	int r = ext4_mbr_write(bd, &parts, 0);
+	int r;
+	{
+		GetCapability getcap;
+		/* XXX: not sure if disk_id matters */
+		r = ext4_mbr_write(bd, &parts, 0);
+	}
 	if (r) {
 		throw CopyError("Failed to write MBR", r, ext4_blockdev_errno, ext4_blockdev_errno_function);
 	}
 	LOG_DISK("Wrote MBR");
 
 	struct ext4_mbr_bdevs bdevs;
-	r = ext4_mbr_scan(bd, &bdevs);
+	{
+		GetCapability getcap;
+		r = ext4_mbr_scan(bd, &bdevs);
+	}
 	if (r != EOK) {
 		throw CopyError("Failed to read MBR", r, ext4_blockdev_errno, ext4_blockdev_errno_function);
 	}
@@ -359,7 +367,11 @@ try
 	 * below is liable to return EIO because it can't open the device.  Try to work around that
 	 * here by opening and closing the device, waiting 5 seconds if it fails.
 	 */
-	int wake = open(posix_partition.c_str(), O_RDWR);
+	int wake;
+	{
+		GetCapability getcap;
+		wake = open(posix_partition.c_str(), O_RDWR);
+	}
 	if (wake == -1) {
 		dcpomatic_sleep_seconds(5);
 	} else {
@@ -374,7 +386,10 @@ try
 	}
 	LOG_DISK("Opened partition");
 
-	r = ext4_mkfs(&fs, bd, &info, F_SET_EXT2, format_progress, nanomsg);
+	{
+		GetCapability getcap;
+		r = ext4_mkfs(&fs, bd, &info, F_SET_EXT2, format_progress, nanomsg);
+	}
 	if (r != EOK) {
 		throw CopyError("Failed to make filesystem", r, ext4_blockdev_errno, ext4_blockdev_errno_function);
 	}
@@ -386,7 +401,10 @@ try
 	}
 	LOG_DISK("Registered device");
 
-	r = ext4_mount("ext4_fs", "/mp/", false);
+	{
+		GetCapability getcap;
+		r = ext4_mount("ext4_fs", "/mp/", false);
+	}
 	if (r != EOK) {
 		throw CopyError("Failed to mount device", r, ext4_blockdev_errno, ext4_blockdev_errno_function);
 	}
@@ -406,7 +424,10 @@ try
 	if (r != EOK) {
 		throw CopyError("Failed to unmount device", r, ext4_blockdev_errno, ext4_blockdev_errno_function);
 	}
-	r = ext4_mount("ext4_fs", "/mp/", false);
+	{
+		GetCapability getcap;
+		r = ext4_mount("ext4_fs", "/mp/", false);
+	}
 	if (r != EOK) {
 		throw CopyError("Failed to mount device", r, ext4_blockdev_errno, ext4_blockdev_errno_function);
 	}
