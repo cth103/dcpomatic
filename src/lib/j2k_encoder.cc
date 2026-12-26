@@ -25,40 +25,36 @@
 
 
 #include "config.h"
+#include "cpu_j2k_encoder_thread.h"
 #include "cross.h"
 #include "dcp_video.h"
 #include "dcpomatic_log.h"
 #include "encode_server_description.h"
 #include "encode_server_finder.h"
 #include "film.h"
-#include "cpu_j2k_encoder_thread.h"
+#ifdef DCPOMATIC_GAIL
+#include "gail_j2k_encoder_thread.h"
+#endif
 #ifdef DCPOMATIC_GROK
 #include "grok/context.h"
 #include "grok_j2k_encoder_thread.h"
 #endif
-#ifdef DCPOMATIC_GAIL
-#include "gail_j2k_encoder_thread.h"
-#endif
-#include "remote_j2k_encoder_thread.h"
 #include "j2k_encoder.h"
 #include "log.h"
 #include "player_video.h"
+#include "remote_j2k_encoder_thread.h"
 #include "util.h"
 #include "writer.h"
 #include <libcxml/cxml.h>
-#include <iostream>
 
 #include "i18n.h"
 
 
-using std::cout;
 using std::dynamic_pointer_cast;
 using std::exception;
 using std::list;
 using std::make_shared;
 using std::shared_ptr;
-using std::weak_ptr;
-using boost::optional;
 using dcp::Data;
 using namespace dcpomatic;
 
