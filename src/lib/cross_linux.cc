@@ -36,6 +36,7 @@
 #endif
 #include <unistd.h>
 #include <mntent.h>
+#include <sys/capability.h>
 #include <sys/types.h>
 #include <sys/mount.h>
 #include <ifaddrs.h>
@@ -356,3 +357,48 @@ show_in_file_manager (boost::filesystem::path dir, boost::filesystem::path)
 	return true;
 }
 
+
+GetCapability::GetCapability()
+{
+	auto caps = cap_get_proc();
+	DCPOMATIC_ASSERT(caps);
+
+	cap_value_t cap_list[2] = { CAP_DAC_OVERRIDE, CAP_SYS_ADMIN };
+	int const num_caps = sizeof(cap_list) / sizeof(cap_value_t);
+
+	bool permitted = true;
+	for (int i = 0; i < num_caps; ++i) {
+		cap_flag_value_t perm;
+		int const r = cap_get_flag(caps, cap_list[i], CAP_PERMITTED, &perm);
+		DCPOMATIC_ASSERT(r != -1);
+		if (perm == CAP_CLEAR) {
+			permitted = false;
+		}
+	}
+
+	if (permitted) {
+		/* We are permitted these flags, so acquire them.
+		 * If they are not permitted, maybe we're running tests.
+		 */
+		_acquired = true;
+		int r = cap_set_flag(caps, CAP_EFFECTIVE, num_caps, cap_list, CAP_SET);
+		DCPOMATIC_ASSERT(r != -1);
+		r = cap_set_proc(caps);
+		DCPOMATIC_ASSERT(r != -1);
+	}
+
+	int const r = cap_free(caps);
+	DCPOMATIC_ASSERT(r != -1);
+}
+
+
+GetCapability::~GetCapability()
+{
+	if (_acquired) {
+		if (auto caps = cap_get_proc()) {
+			cap_clear_flag(caps, CAP_EFFECTIVE);
+			cap_set_proc(caps);
+			cap_free(caps);
+		}
+	}
+}

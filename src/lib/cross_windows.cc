@@ -734,3 +734,15 @@ ArgFixer::ArgFixer(int, char**)
 	}
 }
 
+
+GetCapability::GetCapability()
+{
+
+}
+
+
+GetCapability::~GetCapability()
+{
+
+}
+

@@ -201,4 +201,23 @@ private:
 };
 
 
+/** On construction, acquire any capabilities required to write disks, and release
+ *  them on destruction.  Only has an effect on Linux.
+ */
+class GetCapability
+{
+public:
+	GetCapability();
+	~GetCapability();
+
+	GetCapability(GetCapability const&) = delete;
+	GetCapability& operator=(GetCapability const&) = delete;
+
+private:
+#ifdef DCPOMATIC_LINUX
+	bool _acquired = false;
+#endif
+};
+
+
 #endif

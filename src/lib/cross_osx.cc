@@ -510,3 +510,15 @@ show_in_file_manager(boost::filesystem::path, boost::filesystem::path select)
 	return static_cast<bool>(WEXITSTATUS(r));
 }
 
+
+GetCapability::GetCapability()
+{
+
+}
+
+
+GetCapability::~GetCapability()
+{
+
+}
+

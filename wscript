@@ -674,6 +674,9 @@ def configure(conf):
                    define_name="DCPOMATIC_HAVE_SQLITE3_PREPARE_V3",
                    mandatory=False)
 
+    if conf.env.TARGET_LINUX and conf.env.ENABLE_DISK:
+        conf.check_cfg(package='libcap', args='--cflags --libs', uselib_store='CAP', mandatory=True)
+
 
     # Other stuff
 
