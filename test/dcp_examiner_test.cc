@@ -29,6 +29,11 @@
 #include "lib/ffmpeg_content.h"
 #include "lib/ratio.h"
 #include "test.h"
+#include <dcp/atmos_asset.h>
+#include <dcp/cpl.h>
+#include <dcp/dcp.h>
+#include <dcp/reel.h>
+#include <dcp/reel_atmos_asset.h>
 #include <dcp/types.h>
 #include <boost/test/unit_test.hpp>
 #include <set>
@@ -144,4 +149,28 @@ BOOST_AUTO_TEST_CASE(dcp_default_mapping_hi_vi_test)
 	check("dcp_default_mapping_vi", { dcp::Channel::VI }, false, true);
 	check("dcp_default_mapping_both", { dcp::Channel::HI, dcp::Channel::VI }, true, true);
 	check("dcp_default_mapping_rear", { dcp::Channel::BSL, dcp::Channel::BSR }, false, false);
+}
+
+
+/** A reel with nothing but Atmos takes its length from the Atmos asset */
+BOOST_AUTO_TEST_CASE(dcp_examiner_atmos_only_reel_test)
+{
+	boost::filesystem::path const dir = "build/test/dcp_examiner_atmos_only_reel_test";
+	boost::filesystem::remove_all(dir);
+	boost::filesystem::create_directories(dir);
+	boost::filesystem::copy_file("test/data/atmos_0.mxf", dir / "atmos.mxf");
+
+	auto asset = make_shared<dcp::AtmosAsset>(dir / "atmos.mxf");
+	auto reel = make_shared<dcp::Reel>();
+	reel->add(make_shared<dcp::ReelAtmosAsset>(asset, 0));
+	auto cpl = make_shared<dcp::CPL>("Atmos only", dcp::ContentKind::TEST, dcp::Standard::SMPTE);
+	cpl->add(reel);
+	dcp::DCP dcp(dir);
+	dcp.add(cpl);
+	dcp.write_xml();
+
+	DCPExaminer examiner(make_shared<DCPContent>(dir), false);
+	BOOST_CHECK(examiner.has_atmos());
+	BOOST_REQUIRE_EQUAL(examiner.reel_lengths().size(), 1U);
+	BOOST_CHECK_EQUAL(examiner.reel_lengths().front(), asset->intrinsic_duration());
 }

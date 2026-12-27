@@ -309,13 +309,13 @@ DCPExaminer::DCPExaminer(shared_ptr<const DCPContent> content, bool tolerant)
 			asset_determining_length = reel->closed_subtitles().front();
 		} else if (!reel->closed_captions().empty()) {
 			asset_determining_length = reel->closed_captions().front();
-		} else if (!reel->atmos()) {
+		} else if (reel->atmos()) {
 			asset_determining_length = reel->atmos();
 		}
 
-		_reel_lengths.push_back(asset_determining_length->actual_duration());
+		_reel_lengths.push_back(reel->duration());
 
-		reel_time += dcpomatic::ContentTime::from_frames(asset_determining_length->actual_duration(), asset_determining_length->edit_rate().numerator);
+		reel_time += dcpomatic::ContentTime::from_frames(reel->duration(), asset_determining_length->edit_rate().numerator);
 		++reel_index;
 	}
 
