@@ -611,3 +611,12 @@ BOOST_AUTO_TEST_CASE(map_handles_interop_png_subs)
 	verify_dcp(out, { dcp::VerificationNote::Code::INVALID_STANDARD });
 }
 
+
+BOOST_AUTO_TEST_CASE(map_help)
+{
+	vector<string> output;
+	auto error = run({"map_cli", "--help"}, output);
+	BOOST_CHECK(!error);
+	BOOST_REQUIRE(!output.empty());
+	BOOST_CHECK(boost::starts_with(output[0], "Syntax: map_cli [OPTION]"));
+}
