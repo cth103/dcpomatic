@@ -394,6 +394,10 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 		}
 	}
 
+	if (config) {
+		State::override_path = *config;
+	}
+
 	vector<string> commands = {
 		"make-dcp",
 		"list-servers",
@@ -503,10 +507,6 @@ encode_cli(int argc, char* argv[], function<void (string)> out, function<void ()
 			return fmt::format("Missing parameter: use {} config <input-xml-file> <output-sqlite3-file>", program_name);
 		}
 		return {};
-	}
-
-	if (config) {
-		State::override_path = *config;
 	}
 
 	if (servers) {
