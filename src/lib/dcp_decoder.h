@@ -76,6 +76,7 @@ public:
 private:
 	friend struct dcp_subtitle_within_dcp_test;
 
+	dcp::Size reel_size() const;
 	void next_reel();
 	void get_readers();
 	void pass_texts(dcpomatic::ContentTime next, dcp::Size size);
