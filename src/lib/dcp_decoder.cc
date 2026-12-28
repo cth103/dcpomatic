@@ -245,7 +245,7 @@ DCPDecoder::pass()
 
 	_next += ContentTime::from_frames(1, vfr);
 
-	if (_next.frames_round(vfr) >= (*_reel)->duration()) {
+	if (_next.frames_round(vfr) >= reel_length(*_reel)) {
 		next_reel();
 		_next = ContentTime();
 	}
@@ -386,7 +386,7 @@ DCPDecoder::reel_size() const
 void
 DCPDecoder::next_reel()
 {
-	_offset += (*_reel)->duration();
+	_offset += reel_length(*_reel);
 	++_reel;
 	get_readers();
 }
@@ -466,10 +466,10 @@ DCPDecoder::seek(ContentTime t, bool accurate)
 
 	while (
 		_reel != _reels.end() &&
-		pre >= ContentTime::from_frames((*_reel)->duration(), _dcp_content->active_video_frame_rate(film()))
+		pre >= ContentTime::from_frames(reel_length(*_reel), _dcp_content->active_video_frame_rate(film()))
 		) {
 
-		auto rd = ContentTime::from_frames((*_reel)->duration(), _dcp_content->active_video_frame_rate(film()));
+		auto rd = ContentTime::from_frames(reel_length(*_reel), _dcp_content->active_video_frame_rate(film()));
 		pre -= rd;
 		t -= rd;
 		next_reel();
@@ -489,10 +489,10 @@ DCPDecoder::seek(ContentTime t, bool accurate)
 
 	while (
 		_reel != _reels.end() &&
-		t >= ContentTime::from_frames((*_reel)->duration(), _dcp_content->active_video_frame_rate(film()))
+		t >= ContentTime::from_frames(reel_length(*_reel), _dcp_content->active_video_frame_rate(film()))
 		) {
 
-		t -= ContentTime::from_frames((*_reel)->duration(), _dcp_content->active_video_frame_rate(film()));
+		t -= ContentTime::from_frames(reel_length(*_reel), _dcp_content->active_video_frame_rate(film()));
 		next_reel();
 	}
 

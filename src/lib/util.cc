@@ -55,6 +55,12 @@
 #include <dcp/mpeg2_picture_asset.h>
 #include <dcp/picture_asset.h>
 #include <dcp/raw_convert.h>
+#include <dcp/reel.h>
+#include <dcp/reel_atmos_asset.h>
+#include <dcp/reel_markers_asset.h>
+#include <dcp/reel_picture_asset.h>
+#include <dcp/reel_sound_asset.h>
+#include <dcp/reel_text_asset.h>
 #include <dcp/scope_guard.h>
 #include <dcp/sound_asset.h>
 #include <dcp/text_asset.h>
@@ -1194,3 +1200,36 @@ no_linguistic_content()
 	return dcp::LanguageTag("zxx");
 }
 
+
+/** @return the asset which gives a reel its length, or nullptr if the reel is empty.  We can't use dcp::Reel::duration(),
+ *  as for a reel with no picture it gives the length of the shortest asset, which may be the markers.
+ */
+shared_ptr<dcp::ReelAsset>
+asset_determining_length(shared_ptr<const dcp::Reel> reel)
+{
+	if (reel->main_picture()) {
+		return reel->main_picture();
+	} else if (reel->main_sound()) {
+		return reel->main_sound();
+	} else if (reel->main_subtitle()) {
+		return reel->main_subtitle();
+	} else if (reel->main_caption()) {
+		return reel->main_caption();
+	} else if (!reel->closed_subtitles().empty()) {
+		return reel->closed_subtitles().front();
+	} else if (!reel->closed_captions().empty()) {
+		return reel->closed_captions().front();
+	} else if (reel->atmos()) {
+		return reel->atmos();
+	}
+
+	return reel->main_markers();
+}
+
+
+int64_t
+reel_length(shared_ptr<const dcp::Reel> reel)
+{
+	auto asset = asset_determining_length(reel);
+	return asset ? asset->actual_duration() : 0;
+}

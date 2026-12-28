@@ -19,27 +19,36 @@
 */
 
 
+#include "lib/audio_buffers.h"
 #include "lib/audio_content.h"
+#include "lib/audio_decoder.h"
 #include "lib/audio_mapping.h"
 #include "lib/constants.h"
 #include "lib/content_factory.h"
 #include "lib/dcp_content.h"
+#include "lib/dcp_decoder.h"
 #include "lib/dcp_examiner.h"
 #include "lib/film.h"
 #include "lib/ffmpeg_content.h"
 #include "lib/ratio.h"
+#include "lib/video_decoder.h"
 #include "test.h"
 #include <dcp/atmos_asset.h>
 #include <dcp/cpl.h>
 #include <dcp/dcp.h>
 #include <dcp/reel.h>
 #include <dcp/reel_atmos_asset.h>
+#include <dcp/reel_markers_asset.h>
+#include <dcp/reel_picture_asset.h>
+#include <dcp/reel_sound_asset.h>
 #include <dcp/types.h>
 #include <boost/test/unit_test.hpp>
+#include <list>
 #include <set>
 
 
 using std::make_shared;
+using std::shared_ptr;
 using std::string;
 using std::vector;
 
@@ -173,4 +182,52 @@ BOOST_AUTO_TEST_CASE(dcp_examiner_atmos_only_reel_test)
 	BOOST_CHECK(examiner.has_atmos());
 	BOOST_REQUIRE_EQUAL(examiner.reel_lengths().size(), 1U);
 	BOOST_CHECK_EQUAL(examiner.reel_lengths().front(), asset->intrinsic_duration());
+}
+
+
+/** A reel with no picture is as long as its sound, even if it has markers, which end at the last one */
+BOOST_AUTO_TEST_CASE(dcp_examiner_reel_with_sound_and_markers_test)
+{
+	auto film = new_test_film("dcp_examiner_reel_with_sound_and_markers_test", content_factory("test/data/flat_red.png"));
+	make_and_verify_dcp(film);
+
+	auto const dir = film->dir(film->dcp_name());
+	dcp::DCP source(dir);
+	source.read();
+	BOOST_REQUIRE_EQUAL(source.cpls().size(), 1U);
+	auto complete = source.cpls()[0]->reels()[0];
+	auto const length = complete->duration();
+
+	auto markers = make_shared<dcp::ReelMarkersAsset>(dcp::Fraction(24, 1));
+	markers->set(dcp::Marker::FFOC, dcp::Time(0, 0, 0, 1, 24));
+	auto no_picture = make_shared<dcp::Reel>();
+	no_picture->add(complete->main_sound());
+	no_picture->add(markers);
+	auto no_sound = make_shared<dcp::Reel>();
+	no_sound->add(complete->main_picture());
+
+	auto cpl = make_shared<dcp::CPL>("Reels", dcp::ContentKind::TEST, dcp::Standard::SMPTE);
+	cpl->add(no_picture);
+	cpl->add(no_sound);
+	cpl->add(complete);
+	dcp::DCP dcp(dir);
+	dcp.add(cpl);
+	dcp.write_xml();
+
+	auto content = make_shared<DCPContent>(dir);
+	DCPExaminer examiner(content, false);
+	BOOST_CHECK(examiner.reel_lengths() == std::list<int64_t>(3, length));
+	BOOST_CHECK_EQUAL(examiner.video_length(), 3 * length);
+	BOOST_CHECK_EQUAL(examiner.audio_length(), 3 * length * 2000);
+
+	auto film2 = new_test_film("dcp_examiner_reel_with_sound_and_markers_test2", { content });
+	DCPDecoder decoder(film2, content, false, false, shared_ptr<DCPDecoder>());
+	int64_t audio = 0;
+	decoder.audio->Data.connect([&audio](AudioStreamPtr, ContentAudio data) { audio += data.audio->frames(); });
+	vector<dcpomatic::ContentTime> video;
+	decoder.video->Data.connect([&video](ContentVideo data) { video.push_back(data.time); });
+	while (!decoder.pass()) {}
+	BOOST_CHECK_EQUAL(audio, 2 * length * 2000);
+	BOOST_REQUIRE_EQUAL(video.size(), static_cast<size_t>(2 * length));
+	BOOST_CHECK(video.front() == dcpomatic::ContentTime::from_frames(length, 24));
 }

@@ -25,6 +25,7 @@
 #include "film.h"
 #include "playlist.h"
 #include "referenced_reel_asset.h"
+#include "util.h"
 #include <dcp/reel.h>
 #include <dcp/reel_asset.h>
 #include <dcp/reel_atmos_asset.h>
@@ -94,12 +95,12 @@ get_referenced_reel_assets(shared_ptr<const Film> film, shared_ptr<const Playlis
 		/* position i the asset from the end */
 		int64_t offset_from_end = 0;
 		for (auto reel: decoder->reels()) {
-			offset_from_end += reel->duration();
+			offset_from_end += reel_length(reel);
 		}
 
 		for (auto reel: decoder->reels()) {
 
-			int64_t const reel_duration = reel->duration();
+			int64_t const reel_duration = reel_length(reel);
 
 			/* See doc/design/trim_reels.svg */
 			Frame const reel_trim_start = min(reel_duration, max(int64_t(0), trim_start - offset_from_start));
