@@ -49,7 +49,7 @@ Hello, and welcome to DCP-o-matic!
 <itemizedlist>
 <listitem><emphasis>DCP-o-matic</emphasis>: make DCPs from video, audio and text files (including VFs) and make KDMs.</listitem>
 <listitem><emphasis>Player</emphasis>: play back DCPs and check them for errors.</listitem>
-<listitem><emphasis>Verifier</emphasis>: check one or more DCPs for errors.</listitem>
+<listitem><emphasis>Verifier</emphasis>: check one or more DCPs, or DCDMs, for errors.</listitem>
 <listitem><emphasis>Batch Converter</emphasis>: create DCPs from one or more projects previously created by the main DCP-o-matic tool.</listitem>
 <listitem><emphasis>Combiner</emphasis>: take several DCPs and combine them into a single DCP folder.</listitem>
 <listitem><emphasis>Disk Writer</emphasis>: format external hard drives to EXT2 format and copy DCPs onto them.</listitem>
@@ -4385,6 +4385,13 @@ are changed.
     The DCP-o-matic Player (see <xref linkend="ch-player"/>) also offers a DCP verifier.  To check a DCP,
     open it and then select <guilabel>Verify DCP</guilabel> from the
     <guilabel>Tools</guilabel> menu.
+  </para>
+
+  <para>
+    DCP-o-matic Verifier also checks DCDMs that DCP-o-matic exported, and DCDM auxiliary folders: add
+    their folder, or one that holds several, as you would for a DCP.  Everything that is wrong with a DCDM is listed as an
+    error.  The log of a DCDM is written beside its folder, not in it, and if you save a report on
+    DCPs and DCDMs together the DCDMs get a second file whose name ends in <code>-DCDM</code>.
   </para>
 
   <para>

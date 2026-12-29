@@ -99,8 +99,32 @@ VerifyDCPJob::update_stage(string s, optional<boost::filesystem::path> path)
 
 
 void
+VerifyDCPJob::verify_dcdm()
+{
+	sub(_("Checking DCDM"));
+	set_progress_unknown();
+
+	DCDMVerification result;
+	try {
+		result = dcdm_verify_folder(_directories[0]);
+	} catch (std::exception& e) {
+		result.problems.push_back(e.what());
+	}
+	_dcdm_result = result;
+
+	set_progress(1);
+	set_state(result.ok() ? FINISHED_OK : FINISHED_ERROR);
+}
+
+
+void
 VerifyDCPJob::run()
 {
+	if (_directories.size() == 1 && dcdm_can_verify(_directories[0])) {
+		verify_dcdm();
+		return;
+	}
+
 	_result = dcp::verify(
 		_directories,
 		_kdms,
