@@ -57,6 +57,7 @@ private:
 	void find_missing();
 	void properties();
 	void advanced();
+	void add_examine_job(std::shared_ptr<Content> content);
 	void re_examine();
 	void verify();
 	void auto_crop();

@@ -163,6 +163,7 @@ def build(bld):
                  rect_test.cc
                  reels_test.cc
                  reel_writer_test.cc
+                 reexamine_test.cc
                  required_disk_space_test.cc
                  remake_id_test.cc
                  remake_video_test.cc

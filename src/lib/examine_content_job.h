@@ -23,12 +23,14 @@
 
 
 class Content;
+class Film;
 
 
 class ExamineContentJob : public Job
 {
 public:
-	ExamineContentJob(std::vector<std::shared_ptr<Content>> content, bool tolerant);
+	/** @param film Film that the content is already in, if there is one; see Content::examine_again() */
+	ExamineContentJob(std::vector<std::shared_ptr<Content>> content, bool tolerant, std::weak_ptr<const Film> film = {});
 	~ExamineContentJob();
 
 	std::string name() const override;
@@ -43,4 +45,5 @@ private:
 	std::vector<std::shared_ptr<Content>> _content;
 
 	bool _tolerant;
+	std::weak_ptr<const Film> _film;
 };

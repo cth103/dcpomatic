@@ -31,11 +31,13 @@
 using std::shared_ptr;
 using std::string;
 using std::vector;
+using std::weak_ptr;
 
 
-ExamineContentJob::ExamineContentJob(vector<shared_ptr<Content>> content, bool tolerant)
+ExamineContentJob::ExamineContentJob(vector<shared_ptr<Content>> content, bool tolerant, weak_ptr<const Film> film)
 	: _content(std::move(content))
 	, _tolerant(tolerant)
+	, _film(std::move(film))
 {
 
 }
@@ -64,9 +66,10 @@ ExamineContentJob::json_name() const
 void
 ExamineContentJob::run()
 {
+	auto const film = _film.lock();
 	int n = 0;
 	for (auto c: _content) {
-		c->examine(shared_from_this(), _tolerant);
+		c->examine_again(shared_from_this(), _tolerant, film);
 		set_progress(float(n) / _content.size());
 		++n;
 	}
