@@ -169,3 +169,26 @@ BOOST_AUTO_TEST_CASE(encode_cli_set_grok_binary_location)
 }
 #endif
 
+
+#if defined(DCPOMATIC_GROK) || defined(DCPOMATIC_GAIL) || defined(DCPOMATIC_OSX)
+/** The config command changes the configuration in the directory given with -c, not the default one */
+BOOST_AUTO_TEST_CASE(encode_cli_config_command_with_config_directory)
+{
+	boost::filesystem::path const dir = "build/encode_cli_config_command_with_config_directory";
+	boost::filesystem::remove_all(dir);
+	boost::filesystem::create_directories(dir / "default");
+	boost::filesystem::create_directories(dir / "given");
+	ConfigRestorer cr(dir / "default");
+
+	vector<string> output;
+	auto error = run({"cli", "-c", (dir / "given").string(), "config", "enable-gpu", "1"}, output);
+	BOOST_CHECK(output.empty());
+	BOOST_CHECK(!error);
+
+	BOOST_CHECK(!boost::filesystem::exists(dir / "default" / "2.20" / "config.xml"));
+	BOOST_REQUIRE(boost::filesystem::exists(dir / "given" / "2.20" / "config.xml"));
+	cxml::Document check("Config");
+	check.read_file(dir / "given" / "2.20" / "config.xml");
+	BOOST_CHECK_EQUAL(check.string_child("EnableGPU"), "1");
+}
+#endif
