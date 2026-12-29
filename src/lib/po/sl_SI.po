@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-04 10:28+0100\n"
-"PO-Revision-Date: 2026-10-04 14:26+0200\n"
+"PO-Revision-Date: 2026-12-29 02:26+0100\n"
 "Last-Translator: Martin Srebotnjak <miles@filmsi.net>\n"
 "Language-Team: \n"
 "Language: sl_SI\n"
@@ -307,6 +307,9 @@ msgid ""
 "closed caption file in your DCP will have no language.  Set a language for "
 "each DCP track of closed caption content."
 msgstr ""
+"Vsaj ena steza DCP s podnapisi nima določenega jezika, zato datoteka s "
+"podnapisi v vašem DCP-ju ne bo vsebovala podatka o jeziku. Za vsako stezo "
+"DCP podnapisi nastavite jezik."
 
 #: src/lib/hints.cc:378
 msgid ""
@@ -371,6 +374,9 @@ msgid ""
 "caption file in your DCP will have no language.  Choose or create a DCP "
 "track for each piece of closed caption content."
 msgstr ""
+"Vsaj ena vsebina s podnapisi nima steze DCP, zato datoteka s podnapisi v "
+"vašem DCP-ju ne bo imela jezika. Za vsako vsebino s podnapisi izberite ali "
+"ustvarite stezo DCP."
 
 #: src/lib/hints.cc:737
 msgid ""
@@ -1196,9 +1202,8 @@ msgstr "IEC61966-2-4"
 #. TRANSLATORS: this is an abbreviation for "intermission", shown next to the pair of markers
 #. "FFOI" and "LFOI" ({First, Last} Frame of Intermission)
 #: src/lib/layout_markers.cc:142
-#, fuzzy
 msgid "IN"
-msgstr "IN/OD"
+msgstr "VHOD"
 
 #: src/lib/hints.cc:197
 msgid "If you do use 25fps you should change your DCP standard to SMPTE."
@@ -1693,6 +1698,10 @@ msgid ""
 "processors will not play the Atmos (and will fall back to the normal sound) "
 "when a reel is missing it.  If possible, make sure that every reel has Atmos."
 msgstr ""
+"Nekateri koluti v vašem DCP-ju vsebujejo Atmos, drugi pa ne. Nekateri "
+"kinematografski zvočni procesorji ne bodo predvajali Atmos (in bodo prešli "
+"na običajni zvok), če ga na kolutu ni. Če je mogoče, poskrbite, da ima vsak "
+"kolut Atmos."
 
 #: src/lib/hints.cc:635
 #, c++-format
@@ -1988,6 +1997,8 @@ msgid ""
 "This sound MXF is encrypted; an encrypted sound MXF cannot be added on its "
 "own."
 msgstr ""
+"Ta zvočni MXF je šifriran; šifriranega zvočnega MXF-ja ni mogoče dodati "
+"samostojno."
 
 #: src/lib/job.cc:612
 msgid "Thursday"
@@ -2402,7 +2413,7 @@ msgstr ""
 #. TRANSLATORS: this string will follow "Cannot reference this DCP: "
 #: src/lib/dcp_content.cc:878
 msgid "it has no Atmos track."
-msgstr ""
+msgstr "nima zvočne steze Atmos."
 
 #. TRANSLATORS: this string will follow "Cannot reference this DCP: "
 #: src/lib/dcp_content.cc:825
@@ -2426,9 +2437,8 @@ msgstr "je SMPTE in film je nastavljen na Interop."
 
 #. TRANSLATORS: this string will follow "Cannot reference this DCP: "
 #: src/lib/dcp_content.cc:902
-#, fuzzy
 msgid "it overlaps other Atmos content."
-msgstr "prekriva druge besedilne vsebine."
+msgstr "se prekriva z drugimi vsebinami v Atmosu."
 
 #. TRANSLATORS: this string will follow "Cannot reference this DCP: "
 #: src/lib/dcp_content.cc:865
@@ -2448,7 +2458,7 @@ msgstr "prekriva drugo video vsebino."
 #. TRANSLATORS: this string will follow "Cannot reference this DCP: "
 #: src/lib/dcp_content.cc:891
 msgid "its Atmos track does not cover all of its reels."
-msgstr ""
+msgstr "njegova zvočna steza Atmos ne pokrivata vseh kolutov."
 
 #. TRANSLATORS: this string will follow "Cannot reference this DCP: "
 #: src/lib/dcp_content.cc:795

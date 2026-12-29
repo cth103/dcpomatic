@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-24 20:06+0100\n"
-"PO-Revision-Date: 2026-10-04 14:27+0200\n"
+"PO-Revision-Date: 2026-12-29 02:25+0100\n"
 "Last-Translator: Martin Srebotnjak <miles@filmsi.net>\n"
 "Language-Team: \n"
 "Language: sl_SI\n"
@@ -293,7 +293,7 @@ msgstr ""
 
 #: src/tools/dcpomatic_editor.cc:424
 msgid "Assets"
-msgstr ""
+msgstr "Sredstva"
 
 #: src/tools/dcpomatic_player.cc:735
 msgid "Audio graph..."
@@ -364,14 +364,12 @@ msgid "Copy DCPs"
 msgstr "Kopiraj DCP-je"
 
 #: src/tools/dcpomatic_editor.cc:475
-#, fuzzy
 msgid "Copy annotation texts to CPLs"
-msgstr "Besedilo pripombe"
+msgstr "Kopiraj besedila pripomb v CPL-je"
 
 #: src/tools/dcpomatic_editor.cc:259
-#, fuzzy
 msgid "Copy annotation texts to PKLs"
-msgstr "Besedilo pripombe"
+msgstr "Kopiraj besedila pripomb v PKL-je"
 
 #: src/tools/dcpomatic.cc:1449
 msgid "Copy settings\tCtrl-C"
@@ -665,9 +663,8 @@ msgid "Duration"
 msgstr "Trajanje"
 
 #: src/tools/dcpomatic_editor.cc:336
-#, fuzzy
 msgid "Edit asset"
-msgstr "Uredi kolut"
+msgstr "Uredi sredstvo"
 
 #: src/tools/dcpomatic_editor.cc:170
 msgid "Edit reel"
@@ -753,7 +750,7 @@ msgstr "Namigi ..."
 #: src/tools/dcpomatic_editor.cc:87 src/tools/dcpomatic_editor.cc:343
 #: src/tools/dcpomatic_editor.cc:427
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #: src/tools/dcpomatic.cc:1508
 msgid "Import preferences..."
@@ -923,34 +920,34 @@ msgid "Recreate signing certificates"
 msgstr "Ponovno izdelaj potrdila za podpisovanje"
 
 #: src/tools/dcpomatic_editor.cc:447
-#, fuzzy, c-format
+#, c-format
 msgid "Reel %d caption"
-msgstr "Zaprti napisi ..."
+msgstr "Napisi koluta %d"
 
 #: src/tools/dcpomatic_editor.cc:456
-#, fuzzy, c-format
+#, c-format
 msgid "Reel %d closed caption"
-msgstr "Zaprti napisi ..."
+msgstr "Zaprti napisi koluta %d"
 
 #: src/tools/dcpomatic_editor.cc:451
 #, c-format
 msgid "Reel %d closed subtitle"
-msgstr ""
+msgstr "Zaprti napisi koluta %d"
 
 #: src/tools/dcpomatic_editor.cc:441
 #, c-format
 msgid "Reel %d picture"
-msgstr ""
+msgstr "Slika koluta %d"
 
 #: src/tools/dcpomatic_editor.cc:443
 #, c-format
 msgid "Reel %d sound"
-msgstr ""
+msgstr "Zvok koluta %d"
 
 #: src/tools/dcpomatic_editor.cc:445
 #, c-format
 msgid "Reel %d subtitle"
-msgstr ""
+msgstr "Podnapis koluta %d"
 
 #: src/tools/dcpomatic_editor.cc:240
 msgid "Reels"

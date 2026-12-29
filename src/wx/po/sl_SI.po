@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-24 20:06+0100\n"
-"PO-Revision-Date: 2026-10-04 14:22+0200\n"
+"PO-Revision-Date: 2026-12-29 02:27+0100\n"
 "Last-Translator: Martin Srebotnjak <miles@filmsi.net>\n"
 "Language-Team: \n"
 "Language: sl_SI\n"
@@ -462,7 +462,7 @@ msgstr "Dodaj jezik ..."
 
 #: src/wx/full_config_dialog.cc:1090
 msgid "Add multiple subtitle languages to ISDCF name"
-msgstr ""
+msgstr "Dodaj več jezikov podnapisov k imenu ISDCF"
 
 #: src/wx/text_panel.cc:360
 msgid "Add new..."
@@ -481,14 +481,12 @@ msgid "Add reel boundary"
 msgstr "Dodaj mejo koluta"
 
 #: src/wx/full_language_tag_dialog.cc:65
-#, fuzzy
 msgid "Add region"
-msgstr "Dodaj regijo/območje"
+msgstr "Dodaj regijo"
 
 #: src/wx/full_language_tag_dialog.cc:63
-#, fuzzy
 msgid "Add script"
-msgstr "Dodaj skript/pisavo?"
+msgstr "Dodaj pisavo"
 
 #: src/wx/full_language_tag_dialog.cc:67
 msgid "Add variant"
@@ -774,9 +772,8 @@ msgid "Cannot reference this DCP"
 msgstr "Sklicevanje na ta DCP ni možno"
 
 #: src/wx/dcp_referencing_dialog.cc:198
-#, fuzzy
 msgid "Cannot reference this DCP's Atmos"
-msgstr "Sklicevanje na zvok tega DCP-ja ni možno"
+msgstr "Sklicevanje na Atmos tega DCP-ja ni možno"
 
 #: src/wx/dcp_referencing_dialog.cc:191
 msgid "Cannot reference this DCP's audio"
@@ -1540,7 +1537,6 @@ msgid "First frame of moving credits (FFMC)"
 msgstr "Prva sličica gibljivih napisov (FFMC)"
 
 #: src/wx/markers.cc:33
-#, fuzzy
 msgid "First frame of ratings band (FFOB)"
 msgstr "Prva sličica pasu ocen (FFOB)"
 
@@ -1639,15 +1635,17 @@ msgid "Full (JPEG, 0-255)"
 msgstr "Polno (JPEG, 0-255)"
 
 #: src/wx/smpte_metadata_dialog.cc:60
-#, fuzzy
 msgid "Full content title text"
-msgstr "Izbrano več vsebin"
+msgstr "Polno besedilo naslova vsebine"
 
 #: src/wx/smpte_metadata_dialog.cc:62
 msgid ""
 "Full human-readable title, appropriate for the release territory and without "
 "technical or versioning information.  A display hint to the user."
 msgstr ""
+"Celoten naslov, ki ga lahko berejo ljudje, primeren za območje izdaje in "
+"brez tehničnih podatkov ali podatkov o različici.  Pojavni nasvet za "
+"uporabnika."
 
 #: src/wx/timing_panel.cc:104
 msgid "Full length"
@@ -2005,7 +2003,6 @@ msgid "Last frame of moving credits (LFMC)"
 msgstr "Zadnja sličica gibljivih napisov (LFMC)"
 
 #: src/wx/markers.cc:34
-#, fuzzy
 msgid "Last frame of ratings band (LFOB)"
 msgstr "Zadnja sličica pasu ocen (LFOB)"
 
@@ -4217,9 +4214,8 @@ msgid "UTC+3"
 msgstr "UTC+3"
 
 #: src/wx/wx_util.cc:607
-#, fuzzy
 msgid "UTC+3:30"
-msgstr "UTC+5:30"
+msgstr "UTC+3:30"
 
 #: src/wx/wx_util.cc:608
 msgid "UTC+4"
