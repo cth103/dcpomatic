@@ -2871,6 +2871,18 @@ Film::reusable_dcp_assets() const
 		});
 	};
 
+	auto asset_is_reusable = [this, video_is_reusable, audio_is_reusable, text_is_reusable](shared_ptr<const DCPContent> dcp, DCPAsset const& asset, vector<shared_ptr<const Content>> const& overlaps) {
+		switch (asset.type()) {
+		case DCPAsset::Type::VIDEO:
+			return asset.encrypted() == encrypt_picture() && dcp->video_encoding() == video_encoding() && video_is_reusable(dcp, overlaps);
+		case DCPAsset::Type::AUDIO:
+			return asset.encrypted() == encrypt_sound() && audio_is_reusable(dcp, overlaps);
+		case DCPAsset::Type::TEXT:
+			return asset.encrypted() == encrypt_text() && text_is_reusable(dcp, overlaps);
+		}
+		return false;
+	};
+
 	for (auto i: content()) {
 		if (auto dcp = dynamic_pointer_cast<DCPContent>(i)) {
 			if ((dcp->standard() == dcp::Standard::INTEROP) != interop()) {
@@ -2881,23 +2893,8 @@ Film::reusable_dcp_assets() const
 					/* The asset's period does not match any reel in the DCP we will make */
 					continue;
 				}
-				auto overlaps = overlapping_content(asset.period());
-				switch (asset.type()) {
-				case DCPAsset::Type::VIDEO:
-					if (asset.encrypted() == encrypt_picture() && dcp->video_encoding() == video_encoding() && video_is_reusable(dcp, overlaps)) {
-						reusable.push_back(asset);
-					}
-					break;
-				case DCPAsset::Type::AUDIO:
-					if (asset.encrypted() == encrypt_sound() && audio_is_reusable(dcp, overlaps)) {
-						reusable.push_back(asset);
-					}
-					break;
-				case DCPAsset::Type::TEXT:
-					if (asset.encrypted() == encrypt_text() && text_is_reusable(dcp, overlaps)) {
-						reusable.push_back(asset);
-					}
-					break;
+				if (asset_is_reusable(dcp, asset, overlapping_content(asset.period()))) {
+					reusable.push_back(asset);
 				}
 			}
 		}
