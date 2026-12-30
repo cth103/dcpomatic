@@ -43,6 +43,7 @@
 using std::dynamic_pointer_cast;
 using std::make_shared;
 using std::shared_ptr;
+using std::string;
 
 
 BOOST_AUTO_TEST_CASE (smpte_dcp_with_subtitles_can_be_decrypted)
@@ -211,5 +212,60 @@ BOOST_AUTO_TEST_CASE(unencrypted_assets_are_not_copied_into_encrypted_dcp)
 		BOOST_CHECK_EQUAL(picture_encrypted(film), encrypt);
 		auto const sound = find_file(film->dir(film->dcp_name()), "pcm_");
 		BOOST_CHECK_EQUAL(dcp::SoundAsset(sound).encrypted(), encrypt);
+	}
+}
+
+
+/** Check that when only some reels of a DCP are encrypted, those that are not are not copied into a DCP
+ *  that should be encrypted.
+ */
+BOOST_AUTO_TEST_CASE(unencrypted_reels_are_not_copied_into_encrypted_dcp)
+{
+	auto make_source = [](string name, bool encrypt) {
+		auto film = new_test_film(name, { content_factory("test/data/flat_red.png")[0], content_factory("test/data/flat_green.png")[0] });
+		film->set_reel_type(ReelType::BY_VIDEO_CONTENT);
+		film->set_encrypt_picture(encrypt);
+		film->set_encrypt_sound(encrypt);
+		make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
+		BOOST_REQUIRE(!wait_for_jobs());
+		dcp::DCP dcp(film->dir(film->dcp_name()));
+		dcp.read();
+		BOOST_REQUIRE_EQUAL(dcp.cpls().size(), 1U);
+		return dcp.cpls()[0];
+	};
+
+	auto encrypted = make_source("unencrypted_reels_are_not_copied_into_encrypted_dcp_source1", true);
+	auto plain = make_source("unencrypted_reels_are_not_copied_into_encrypted_dcp_source2", false);
+
+	/* Make a DCP with one encrypted reel and one which is not */
+	boost::filesystem::path const mixed = "build/test/unencrypted_reels_are_not_copied_into_encrypted_dcp_mixed";
+	boost::filesystem::remove_all(mixed);
+	boost::filesystem::create_directories(mixed);
+	auto cpl = make_shared<dcp::CPL>("mixed", dcp::ContentKind::TRAILER, dcp::Standard::SMPTE);
+	for (auto reel: { encrypted->reels()[0], plain->reels()[1] }) {
+		for (auto asset: reel->file_assets()) {
+			auto const file = *asset->asset_ref()->file();
+			boost::filesystem::copy_file(file, mixed / file.filename());
+			asset->asset_ref()->set_file(mixed / file.filename());
+		}
+		cpl->add(reel);
+	}
+	dcp::DCP dcp(mixed);
+	dcp.add(cpl);
+	dcp.write_xml();
+
+	auto film = new_test_film("unencrypted_reels_are_not_copied_into_encrypted_dcp", { make_shared<DCPContent>(mixed) });
+	film->set_reel_type(ReelType::BY_VIDEO_CONTENT);
+	film->set_reuse_behaviour(Film::ReuseBehaviour::COPY);
+
+	for (auto encrypt: { false, true }) {
+		film->set_encrypt_picture(encrypt);
+		film->set_encrypt_sound(encrypt);
+		auto const reusable = film->reusable_dcp_assets();
+		/* One picture and one sound */
+		BOOST_CHECK_EQUAL(reusable.size(), 2U);
+		for (auto const& asset: reusable) {
+			BOOST_CHECK_EQUAL(asset.encrypted(), encrypt);
+		}
 	}
 }

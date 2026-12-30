@@ -197,7 +197,7 @@ ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 			}
 		} else {
 			DCPOMATIC_ASSERT(existing_asset_filename);
-			auto new_asset_filename = reuse_existing_asset(DCPAsset(DCPAsset::Type::VIDEO, *existing_asset_filename, period), job);
+			auto new_asset_filename = reuse_existing_asset(DCPAsset(DCPAsset::Type::VIDEO, *existing_asset_filename, period, film()->encrypt_picture()), job);
 			if (new_asset_filename != *existing_asset_filename) {
 				remembered_assets.push_back(RememberedAsset(new_asset_filename.filename(), period, film()->video_identifier()));
 				film()->write_remembered_assets(remembered_assets);
