@@ -145,6 +145,19 @@ ReelWriter::picture_encrypted(boost::filesystem::path file) const
 }
 
 
+boost::optional<boost::filesystem::path>
+ReelWriter::find_remembered_picture(vector<RememberedAsset> const& remembered_assets, dcpomatic::DCPTimePeriod period) const
+{
+	DCPOMATIC_ASSERT(film()->directory());
+	auto existing = find_asset(remembered_assets, *film()->directory(), period, film()->video_identifier());
+	if (existing && picture_encrypted(*existing) != film()->encrypt_picture()) {
+		/* The video identifier only says whether the film is encrypted at all, so this picture may have the wrong encryption */
+		return {};
+	}
+	return existing;
+}
+
+
 void
 ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job> job, dcpomatic::DCPTimePeriod period, dcp::Standard standard)
 {
@@ -157,12 +170,7 @@ ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 	} else {
 		auto remembered_assets = film()->read_remembered_assets();
 
-		DCPOMATIC_ASSERT(film()->directory());
-		auto existing_asset_filename = find_asset(remembered_assets, *film()->directory(), period, film()->video_identifier());
-		if (existing_asset_filename && picture_encrypted(*existing_asset_filename) != film()->encrypt_picture()) {
-			/* The video identifier only says whether the film is encrypted at all, so this picture may have the wrong encryption */
-			existing_asset_filename.reset();
-		}
+		auto existing_asset_filename = find_remembered_picture(remembered_assets, period);
 		if (existing_asset_filename) {
 			_first_nonexistent_frame = check_existing_picture_asset(*existing_asset_filename);
 		}

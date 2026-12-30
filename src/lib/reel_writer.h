@@ -26,6 +26,7 @@
 #include "font_id_map.h"
 #include "player_text.h"
 #include "referenced_reel_asset.h"
+#include "remembered_asset.h"
 #include "render_text.h"
 #include "text_type.h"
 #include "weak_film.h"
@@ -125,6 +126,7 @@ private:
 	float convert_vertical_position(StringText const& subtitle, dcp::SubtitleStandard to) const;
 	boost::filesystem::path reuse_existing_asset(boost::filesystem::path existing_file, DCPAsset::Type type, std::shared_ptr<Job> job);
 	bool picture_encrypted(boost::filesystem::path file) const;
+	boost::optional<boost::filesystem::path> find_remembered_picture(std::vector<RememberedAsset> const& remembered_assets, dcpomatic::DCPTimePeriod period) const;
 	void setup_video(std::vector<DCPAsset> const& reusable_assets, std::shared_ptr<Job> job, dcpomatic::DCPTimePeriod period, dcp::Standard standard);
 	void setup_audio(std::vector<DCPAsset> const& reusable_assets, std::shared_ptr<Job> job, dcpomatic::DCPTimePeriod period, dcp::Standard standard);
 
