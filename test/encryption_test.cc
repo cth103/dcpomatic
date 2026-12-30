@@ -249,6 +249,23 @@ BOOST_AUTO_TEST_CASE(picture_encryption_change_does_not_reuse_picture_when_sound
 }
 
 
+/** Check that a remembered picture which cannot be read is made again, rather than making the DCP fail */
+BOOST_AUTO_TEST_CASE(unreadable_remembered_picture_is_made_again_test)
+{
+	auto film = new_test_film("unreadable_remembered_picture_is_made_again_test", content_factory("test/data/red_24_with_sine.mp4"));
+	make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+
+	/* Leave an empty picture where the remembered one was */
+	{
+		dcp::File empty(find_file(film->dir(film->dcp_name()), "j2c_"), "wb");
+	}
+
+	make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+}
+
+
 /** Check that when only some reels of a DCP are encrypted, those that are not are not copied into a DCP
  *  that should be encrypted.
  */

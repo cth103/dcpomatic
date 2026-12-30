@@ -150,8 +150,17 @@ ReelWriter::find_remembered_picture(vector<RememberedAsset> const& remembered_as
 {
 	DCPOMATIC_ASSERT(film()->directory());
 	auto existing = find_asset(remembered_assets, *film()->directory(), period, film()->video_identifier());
-	if (existing && picture_encrypted(*existing) != film()->encrypt_picture()) {
-		/* The video identifier only says whether the film is encrypted at all, so this picture may have the wrong encryption */
+	if (!existing) {
+		return {};
+	}
+	try {
+		if (picture_encrypted(*existing) != film()->encrypt_picture()) {
+			/* The video identifier only says whether the film is encrypted at all, so this picture may have the wrong encryption */
+			return {};
+		}
+	} catch (std::exception& e) {
+		/* The picture cannot be read, for example because it was cancelled while being written: make it again */
+		LOG_GENERAL("Could not read remembered picture {}: {}", existing->string(), e.what());
 		return {};
 	}
 	return existing;
