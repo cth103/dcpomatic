@@ -2884,7 +2884,7 @@ Film::reusable_dcp_assets() const
 				auto overlaps = overlapping_content(asset.period());
 				switch (asset.type()) {
 				case DCPAsset::Type::VIDEO:
-					if (asset.encrypted() == encrypt_picture() && video_is_reusable(dcp, overlaps)) {
+					if (asset.encrypted() == encrypt_picture() && dcp->video_encoding() == video_encoding() && video_is_reusable(dcp, overlaps)) {
 						reusable.push_back(asset);
 					}
 					break;

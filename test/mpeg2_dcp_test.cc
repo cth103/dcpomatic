@@ -29,6 +29,7 @@
 #include "lib/transcode_job.h"
 #include "lib/video_encoding.h"
 #include "lib/writer.h"
+#include <dcp/mono_mpeg2_picture_asset.h>
 #ifdef DCPOMATIC_LINUX
 #include <boost/process.hpp>
 #endif
@@ -201,4 +202,27 @@ BOOST_AUTO_TEST_CASE(copy_mpeg2_dcp_test)
 	auto const source_picture = find_file(source->dir(source->dcp_name()), "mpeg2");
 	auto const picture = find_file(film->dir(film->dcp_name()), "mpeg2");
 	check_file(picture, source_picture);
+}
+
+
+/** Check that the picture asset of a J2K DCP is not copied into an MPEG2 DCP */
+BOOST_AUTO_TEST_CASE(j2k_dcp_is_not_copied_into_mpeg2_dcp_test)
+{
+	auto source = new_test_film("j2k_dcp_is_not_copied_into_mpeg2_dcp_test_source", { content_factory("test/data/flat_red.png")[0] });
+	source->set_interop(true);
+	source->set_video_encoding(VideoEncoding::JPEG2000);
+	make_dcp(source, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+
+	auto film = new_test_film("j2k_dcp_is_not_copied_into_mpeg2_dcp_test", { make_shared<DCPContent>(source->dir(source->dcp_name())) });
+	film->set_interop(true);
+	film->set_video_encoding(VideoEncoding::MPEG2);
+	film->set_reuse_behaviour(Film::ReuseBehaviour::COPY);
+	for (auto const& asset: film->reusable_dcp_assets()) {
+		BOOST_CHECK(asset.type() != DCPAsset::Type::VIDEO);
+	}
+	make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+
+	BOOST_CHECK_NO_THROW(dcp::MonoMPEG2PictureAsset(find_file(film->dir(film->dcp_name()), "mpeg2")));
 }
