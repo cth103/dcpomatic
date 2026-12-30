@@ -216,6 +216,39 @@ BOOST_AUTO_TEST_CASE(unencrypted_assets_are_not_copied_into_encrypted_dcp)
 }
 
 
+/** @return true if the picture that the CPL of the DCP for this film refers to is encrypted */
+static
+bool
+cpl_picture_encrypted(shared_ptr<const Film> film)
+{
+	dcp::DCP dcp(film->dir(film->dcp_name()));
+	dcp.read();
+	BOOST_REQUIRE_EQUAL(dcp.cpls().size(), 1U);
+	auto picture = dynamic_pointer_cast<dcp::MonoJ2KPictureAsset>(dcp.cpls()[0]->reels()[0]->main_picture()->asset());
+	BOOST_REQUIRE(picture);
+	return picture->encrypted();
+}
+
+
+/** Check that a picture made without encryption is not re-used when the picture must now be encrypted,
+ *  even though the sound is encrypted both times.
+ */
+BOOST_AUTO_TEST_CASE(picture_encryption_change_does_not_reuse_picture_when_sound_is_encrypted)
+{
+	auto film = new_test_film("picture_encryption_change_does_not_reuse_picture_when_sound_is_encrypted", content_factory("test/data/red_24_with_sine.mp4"));
+	film->set_encrypt_picture(false);
+	film->set_encrypt_sound(true);
+	make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+	BOOST_CHECK(!picture_encrypted(film));
+
+	film->set_encrypt_picture(true);
+	make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+	BOOST_CHECK(cpl_picture_encrypted(film));
+}
+
+
 /** Check that when only some reels of a DCP are encrypted, those that are not are not copied into a DCP
  *  that should be encrypted.
  */

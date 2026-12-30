@@ -93,22 +93,22 @@ mxf_metadata()
 
 
 boost::filesystem::path
-ReelWriter::reuse_existing_asset(DCPAsset const& existing_asset, shared_ptr<Job> job)
+ReelWriter::reuse_existing_asset(boost::filesystem::path existing_file, DCPAsset::Type type, shared_ptr<Job> job)
 {
-	LOG_GENERAL("Re-using complete asset {}", existing_asset.file().string());
+	LOG_GENERAL("Re-using complete asset {}", existing_file.string());
 	/* We already have a complete picture asset that we can just re-use */
 	/* XXX: what about if the encryption key changes? */
-	auto new_asset_filename = _output_dir / existing_asset.file().filename();
-	if (new_asset_filename != existing_asset.file()) {
+	auto new_asset_filename = _output_dir / existing_file.filename();
+	if (new_asset_filename != existing_file) {
 		if (job) {
 			job->sub(_("Copying existing asset"));
-			copy_in_bits(existing_asset.file(), new_asset_filename, boost::bind(&Job::set_progress, job.get(), _1, false));
+			copy_in_bits(existing_file, new_asset_filename, boost::bind(&Job::set_progress, job.get(), _1, false));
 		} else {
-			dcp::filesystem::copy(existing_asset.file(), new_asset_filename);
+			dcp::filesystem::copy(existing_file, new_asset_filename);
 		}
 	}
 
-	switch (existing_asset.type()) {
+	switch (type) {
 	case DCPAsset::Type::VIDEO:
 		if (film()->video_encoding() == VideoEncoding::JPEG2000) {
 			if (film()->three_d()) {
@@ -131,6 +131,20 @@ ReelWriter::reuse_existing_asset(DCPAsset const& existing_asset, shared_ptr<Job>
 }
 
 
+bool
+ReelWriter::picture_encrypted(boost::filesystem::path file) const
+{
+	/* Reading the header is enough to know whether the picture is encrypted */
+	if (film()->video_encoding() == VideoEncoding::JPEG2000) {
+		if (film()->three_d()) {
+			return dcp::StereoJ2KPictureAsset(file).encrypted();
+		}
+		return dcp::MonoJ2KPictureAsset(file).encrypted();
+	}
+	return dcp::MonoMPEG2PictureAsset(file).encrypted();
+}
+
+
 void
 ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job> job, dcpomatic::DCPTimePeriod period, dcp::Standard standard)
 {
@@ -139,12 +153,16 @@ ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 	});
 
 	if (reusable_iter != reusable_assets.end()) {
-		reuse_existing_asset(*reusable_iter, job);
+		reuse_existing_asset(reusable_iter->file(), reusable_iter->type(), job);
 	} else {
 		auto remembered_assets = film()->read_remembered_assets();
 
 		DCPOMATIC_ASSERT(film()->directory());
 		auto existing_asset_filename = find_asset(remembered_assets, *film()->directory(), period, film()->video_identifier());
+		if (existing_asset_filename && picture_encrypted(*existing_asset_filename) != film()->encrypt_picture()) {
+			/* The video identifier only says whether the film is encrypted at all, so this picture may have the wrong encryption */
+			existing_asset_filename.reset();
+		}
 		if (existing_asset_filename) {
 			_first_nonexistent_frame = check_existing_picture_asset(*existing_asset_filename);
 		}
@@ -197,7 +215,7 @@ ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 			}
 		} else {
 			DCPOMATIC_ASSERT(existing_asset_filename);
-			auto new_asset_filename = reuse_existing_asset(DCPAsset(DCPAsset::Type::VIDEO, *existing_asset_filename, period, film()->encrypt_picture()), job);
+			auto new_asset_filename = reuse_existing_asset(*existing_asset_filename, DCPAsset::Type::VIDEO, job);
 			if (new_asset_filename != *existing_asset_filename) {
 				remembered_assets.push_back(RememberedAsset(new_asset_filename.filename(), period, film()->video_identifier()));
 				film()->write_remembered_assets(remembered_assets);
@@ -219,7 +237,7 @@ ReelWriter::setup_audio(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 	});
 
 	if (reusable_iter != reusable_assets.end()) {
-		reuse_existing_asset(*reusable_iter, job);
+		reuse_existing_asset(reusable_iter->file(), reusable_iter->type(), job);
 	} else {
 		auto lang = film()->audio_language();
 		_sound_asset = make_shared<dcp::SoundAsset>(
