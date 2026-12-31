@@ -18,4 +18,3 @@ One line per finding, with its file first. The next change of that file fixes it
 - `src/lib/dcp_content.cc`: three `push_back` calls differ only in the asset type.
 - `test/encryption_test.cc`: the DCP read and single-CPL check repeat `cpl_picture_encrypted`; the mixed-DCP fixture is inline.
 - `test/encryption_test.cc`: `unreadable_remembered_picture_is_made_again_test` does not check the second picture file.
-- `src/lib/j2k_encoder.cc`: the comment "as upstream does" refers to history.
