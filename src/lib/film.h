@@ -315,11 +315,6 @@ public:
 		return _reuse_behaviour;
 	}
 
-	/** @return true if J2K frames of a source DCP are written as they are, rather than encoded again */
-	bool passes_j2k_through() const {
-		return _reuse_behaviour == ReuseBehaviour::RE_WRAP || _reuse_behaviour == ReuseBehaviour::COPY;
-	}
-
 	typedef std::map<dcp::Marker, dcpomatic::DCPTime> Markers;
 
 	boost::optional<dcpomatic::DCPTime> marker(dcp::Marker type) const;
