@@ -80,6 +80,7 @@
 #include <unistd.h>
 #include <algorithm>
 #include <cstdlib>
+#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <set>
@@ -2822,25 +2823,12 @@ Film::possible_reel_types() const
 namespace {
 
 
+/* Whether any text of any overlap (other than dcp) satisfies predicate */
 bool
-has_burnt_text(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps)
+has_text_if(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps, std::function<bool (shared_ptr<const TextContent>)> const& predicate)
 {
-	/* Check whether any of the texts in any of the overlaps is burnt-in */
-	return std::any_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
-		return c != dcp && std::any_of(c->text.begin(), c->text.end(), [](shared_ptr<const TextContent> tc) {
-			return tc->use() && tc->burn();
-		});
-	});
-}
-
-
-bool
-has_unburnt_text(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps)
-{
-	return std::any_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
-		return c != dcp && std::any_of(c->text.begin(), c->text.end(), [](shared_ptr<const TextContent> tc) {
-			return tc->use() && !tc->burn();
-		});
+	return std::any_of(overlaps.begin(), overlaps.end(), [dcp, &predicate](shared_ptr<const Content> c) {
+		return c != dcp && std::any_of(c->text.begin(), c->text.end(), predicate);
 	});
 }
 
@@ -2865,11 +2853,16 @@ asset_is_reusable(Film const& film, shared_ptr<const DCPContent> dcp, DCPAsset c
 {
 	switch (asset.type()) {
 	case DCPAsset::Type::VIDEO:
-		return asset.encrypted() == film.encrypt_picture() && dcp->video_encoding() == film.video_encoding() && !has_burnt_text(dcp, overlaps);
+		/* Check whether any of the texts in any of the overlaps is burnt-in */
+		return asset.encrypted() == film.encrypt_picture() && dcp->video_encoding() == film.video_encoding() && !has_text_if(dcp, overlaps, [](shared_ptr<const TextContent> tc) {
+			return tc->use() && tc->burn();
+		});
 	case DCPAsset::Type::AUDIO:
 		return asset.encrypted() == film.encrypt_sound() && audio_is_reusable(dcp, overlaps, film);
 	case DCPAsset::Type::TEXT:
-		return asset.encrypted() == film.encrypt_text() && !has_unburnt_text(dcp, overlaps);
+		return asset.encrypted() == film.encrypt_text() && !has_text_if(dcp, overlaps, [](shared_ptr<const TextContent> tc) {
+			return tc->use() && !tc->burn();
+		});
 	}
 	return false;
 }
