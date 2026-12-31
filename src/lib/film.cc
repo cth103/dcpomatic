@@ -2849,20 +2849,30 @@ audio_is_reusable(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Cont
 
 
 bool
+burnt_in_use(shared_ptr<const TextContent> tc)
+{
+	return tc->use() && tc->burn();
+}
+
+
+bool
+unburnt_in_use(shared_ptr<const TextContent> tc)
+{
+	return tc->use() && !tc->burn();
+}
+
+
+bool
 asset_is_reusable(Film const& film, shared_ptr<const DCPContent> dcp, DCPAsset const& asset, vector<shared_ptr<const Content>> const& overlaps)
 {
 	switch (asset.type()) {
 	case DCPAsset::Type::VIDEO:
 		/* Check whether any of the texts in any of the overlaps is burnt-in */
-		return asset.encrypted() == film.encrypt_picture() && dcp->video_encoding() == film.video_encoding() && !has_text_if(dcp, overlaps, [](shared_ptr<const TextContent> tc) {
-			return tc->use() && tc->burn();
-		});
+		return asset.encrypted() == film.encrypt_picture() && dcp->video_encoding() == film.video_encoding() && !has_text_if(dcp, overlaps, burnt_in_use);
 	case DCPAsset::Type::AUDIO:
 		return asset.encrypted() == film.encrypt_sound() && audio_is_reusable(dcp, overlaps, film);
 	case DCPAsset::Type::TEXT:
-		return asset.encrypted() == film.encrypt_text() && !has_text_if(dcp, overlaps, [](shared_ptr<const TextContent> tc) {
-			return tc->use() && !tc->burn();
-		});
+		return asset.encrypted() == film.encrypt_text() && !has_text_if(dcp, overlaps, unburnt_in_use);
 	}
 	return false;
 }
