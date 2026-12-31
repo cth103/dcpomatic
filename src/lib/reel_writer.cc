@@ -92,6 +92,21 @@ mxf_metadata()
 }
 
 
+/** @return the picture asset in file, of the kind that the video encoding and 3D setting of the film need */
+static
+shared_ptr<dcp::PictureAsset>
+open_picture_asset(shared_ptr<const Film> film, boost::filesystem::path file)
+{
+	if (film->video_encoding() == VideoEncoding::JPEG2000) {
+		if (film->three_d()) {
+			return make_shared<dcp::StereoJ2KPictureAsset>(file);
+		}
+		return make_shared<dcp::MonoJ2KPictureAsset>(file);
+	}
+	return make_shared<dcp::MonoMPEG2PictureAsset>(file);
+}
+
+
 boost::filesystem::path
 ReelWriter::reuse_existing_asset(boost::filesystem::path existing_file, DCPAsset::Type type, shared_ptr<Job> job)
 {
@@ -110,16 +125,12 @@ ReelWriter::reuse_existing_asset(boost::filesystem::path existing_file, DCPAsset
 
 	switch (type) {
 	case DCPAsset::Type::VIDEO:
-		if (film()->video_encoding() == VideoEncoding::JPEG2000) {
-			if (film()->three_d()) {
-				_j2k_picture_asset = make_shared<dcp::StereoJ2KPictureAsset>(new_asset_filename);
-			} else {
-				_j2k_picture_asset = make_shared<dcp::MonoJ2KPictureAsset>(new_asset_filename);
-			}
-		} else {
-			_mpeg2_picture_asset = make_shared<dcp::MonoMPEG2PictureAsset>(new_asset_filename);
-		}
+	{
+		auto picture = open_picture_asset(film(), new_asset_filename);
+		_j2k_picture_asset = dynamic_pointer_cast<dcp::J2KPictureAsset>(picture);
+		_mpeg2_picture_asset = dynamic_pointer_cast<dcp::MPEG2PictureAsset>(picture);
 		break;
+	}
 	case DCPAsset::Type::AUDIO:
 		_sound_asset = make_shared<dcp::SoundAsset>(new_asset_filename);
 		break;
@@ -135,13 +146,7 @@ bool
 ReelWriter::picture_encrypted(boost::filesystem::path file) const
 {
 	/* Reading the header is enough to know whether the picture is encrypted */
-	if (film()->video_encoding() == VideoEncoding::JPEG2000) {
-		if (film()->three_d()) {
-			return dcp::StereoJ2KPictureAsset(file).encrypted();
-		}
-		return dcp::MonoJ2KPictureAsset(file).encrypted();
-	}
-	return dcp::MonoMPEG2PictureAsset(file).encrypted();
+	return open_picture_asset(film(), file)->encrypted();
 }
 
 
