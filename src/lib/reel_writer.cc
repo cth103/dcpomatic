@@ -92,6 +92,21 @@ mxf_metadata()
 }
 
 
+/** @return a new picture asset with the frame rate and standard of the film, of the kind that its video encoding and 3D setting need */
+static
+shared_ptr<dcp::PictureAsset>
+new_picture_asset(shared_ptr<const Film> film, dcp::Fraction rate, dcp::Standard standard)
+{
+	if (film->video_encoding() == VideoEncoding::JPEG2000) {
+		if (film->three_d()) {
+			return make_shared<dcp::StereoJ2KPictureAsset>(rate, standard);
+		}
+		return make_shared<dcp::MonoJ2KPictureAsset>(rate, standard);
+	}
+	return make_shared<dcp::MonoMPEG2PictureAsset>(rate);
+}
+
+
 /** @return the picture asset in file, of the kind that the video encoding and 3D setting of the film need */
 static
 shared_ptr<dcp::PictureAsset>
@@ -204,21 +219,10 @@ ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 				}
 			};
 
-			shared_ptr<dcp::PictureAsset> picture_asset;
-
-			if (film()->video_encoding() == VideoEncoding::JPEG2000) {
-				if (film()->three_d()) {
-					_j2k_picture_asset = std::make_shared<dcp::StereoJ2KPictureAsset>(rate, standard);
-				} else {
-					_j2k_picture_asset = std::make_shared<dcp::MonoJ2KPictureAsset>(rate, standard);
-				}
-				setup(_j2k_picture_asset);
-				picture_asset = _j2k_picture_asset;
-			} else {
-				_mpeg2_picture_asset = std::make_shared<dcp::MonoMPEG2PictureAsset>(rate);
-				setup(_mpeg2_picture_asset);
-				picture_asset = _mpeg2_picture_asset;
-			}
+			auto picture_asset = new_picture_asset(film(), rate, standard);
+			setup(picture_asset);
+			_j2k_picture_asset = dynamic_pointer_cast<dcp::J2KPictureAsset>(picture_asset);
+			_mpeg2_picture_asset = dynamic_pointer_cast<dcp::MPEG2PictureAsset>(picture_asset);
 
 			auto new_asset_filename = _output_dir / video_asset_filename(picture_asset, _reel_index, _reel_count, _content_summary);
 			if (_first_nonexistent_frame > 0) {
