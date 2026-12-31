@@ -332,6 +332,7 @@ J2KEncoder::encode(shared_ptr<PlayerVideo> pv, DCPTime time)
 		frame_done(pv->eyes());
 	} else if (pv->has_j2k() && _film->reuse_behaviour() == Film::ReuseBehaviour::RE_WRAP) {
 		LOG_DEBUG_ENCODE("Frame @ {} J2K", to_string(time));
+		/* Only when re-wrapping: copied assets are encoded again, as upstream does. */
 		/* This frame already has J2K data, so just write it */
 		_writer.write(pv->j2k(), position, pv->eyes());
 		frame_done(pv->eyes());

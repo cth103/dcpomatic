@@ -92,34 +92,60 @@ mxf_metadata()
 }
 
 
-boost::filesystem::path
-ReelWriter::reuse_existing_asset(DCPAsset const& existing_asset, shared_ptr<Job> job)
+/** @return a new picture asset with the given frame rate and standard, of the kind that the video encoding and 3D setting of the film need */
+static
+shared_ptr<dcp::PictureAsset>
+new_picture_asset(shared_ptr<const Film> film, dcp::Fraction rate, dcp::Standard standard)
 {
-	LOG_GENERAL("Re-using complete asset {}", existing_asset.file().string());
+	if (film->video_encoding() == VideoEncoding::JPEG2000) {
+		if (film->three_d()) {
+			return make_shared<dcp::StereoJ2KPictureAsset>(rate, standard);
+		}
+		return make_shared<dcp::MonoJ2KPictureAsset>(rate, standard);
+	}
+	return make_shared<dcp::MonoMPEG2PictureAsset>(rate);
+}
+
+
+/** @return the picture asset in file, of the kind that the video encoding and 3D setting of the film need */
+static
+shared_ptr<dcp::PictureAsset>
+open_picture_asset(shared_ptr<const Film> film, boost::filesystem::path file)
+{
+	if (film->video_encoding() == VideoEncoding::JPEG2000) {
+		if (film->three_d()) {
+			return make_shared<dcp::StereoJ2KPictureAsset>(file);
+		}
+		return make_shared<dcp::MonoJ2KPictureAsset>(file);
+	}
+	return make_shared<dcp::MonoMPEG2PictureAsset>(file);
+}
+
+
+boost::filesystem::path
+ReelWriter::reuse_existing_asset(boost::filesystem::path existing_file, DCPAsset::Type type, shared_ptr<Job> job)
+{
+	LOG_GENERAL("Re-using complete asset {}", existing_file.string());
 	/* We already have a complete picture asset that we can just re-use */
 	/* XXX: what about if the encryption key changes? */
-	auto new_asset_filename = _output_dir / existing_asset.file().filename();
-	if (new_asset_filename != existing_asset.file()) {
+	auto new_asset_filename = _output_dir / existing_file.filename();
+	if (new_asset_filename != existing_file) {
 		if (job) {
 			job->sub(_("Copying existing asset"));
-			copy_in_bits(existing_asset.file(), new_asset_filename, boost::bind(&Job::set_progress, job.get(), _1, false));
+			copy_in_bits(existing_file, new_asset_filename, boost::bind(&Job::set_progress, job.get(), _1, false));
 		} else {
-			dcp::filesystem::copy(existing_asset.file(), new_asset_filename);
+			dcp::filesystem::copy(existing_file, new_asset_filename);
 		}
 	}
 
-	switch (existing_asset.type()) {
+	switch (type) {
 	case DCPAsset::Type::VIDEO:
-		if (film()->video_encoding() == VideoEncoding::JPEG2000) {
-			if (film()->three_d()) {
-				_j2k_picture_asset = make_shared<dcp::StereoJ2KPictureAsset>(new_asset_filename);
-			} else {
-				_j2k_picture_asset = make_shared<dcp::MonoJ2KPictureAsset>(new_asset_filename);
-			}
-		} else {
-			_mpeg2_picture_asset = make_shared<dcp::MonoMPEG2PictureAsset>(new_asset_filename);
-		}
+	{
+		auto picture = open_picture_asset(film(), new_asset_filename);
+		_j2k_picture_asset = dynamic_pointer_cast<dcp::J2KPictureAsset>(picture);
+		_mpeg2_picture_asset = dynamic_pointer_cast<dcp::MPEG2PictureAsset>(picture);
 		break;
+	}
 	case DCPAsset::Type::AUDIO:
 		_sound_asset = make_shared<dcp::SoundAsset>(new_asset_filename);
 		break;
@@ -131,6 +157,36 @@ ReelWriter::reuse_existing_asset(DCPAsset const& existing_asset, shared_ptr<Job>
 }
 
 
+bool
+ReelWriter::picture_encrypted(boost::filesystem::path file) const
+{
+	/* Reading the header is enough to know whether the picture is encrypted */
+	return open_picture_asset(film(), file)->encrypted();
+}
+
+
+boost::optional<boost::filesystem::path>
+ReelWriter::find_remembered_picture(vector<RememberedAsset> const& remembered_assets, dcpomatic::DCPTimePeriod period) const
+{
+	DCPOMATIC_ASSERT(film()->directory());
+	auto existing = find_asset(remembered_assets, *film()->directory(), period, film()->video_identifier());
+	if (!existing) {
+		return {};
+	}
+	try {
+		if (picture_encrypted(*existing) != film()->encrypt_picture()) {
+			/* The video identifier only says whether the film is encrypted at all, so this picture may have the wrong encryption */
+			return {};
+		}
+	} catch (std::exception& e) {
+		/* The picture cannot be read, for example because it was cancelled while being written: make it again */
+		LOG_GENERAL("Could not read remembered picture {}: {}", existing->string(), e.what());
+		return {};
+	}
+	return existing;
+}
+
+
 void
 ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job> job, dcpomatic::DCPTimePeriod period, dcp::Standard standard)
 {
@@ -139,12 +195,11 @@ ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 	});
 
 	if (reusable_iter != reusable_assets.end()) {
-		reuse_existing_asset(*reusable_iter, job);
+		reuse_existing_asset(reusable_iter->file(), reusable_iter->type(), job);
 	} else {
 		auto remembered_assets = film()->read_remembered_assets();
 
-		DCPOMATIC_ASSERT(film()->directory());
-		auto existing_asset_filename = find_asset(remembered_assets, *film()->directory(), period, film()->video_identifier());
+		auto existing_asset_filename = find_remembered_picture(remembered_assets, period);
 		if (existing_asset_filename) {
 			_first_nonexistent_frame = check_existing_picture_asset(*existing_asset_filename);
 		}
@@ -164,21 +219,10 @@ ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 				}
 			};
 
-			shared_ptr<dcp::PictureAsset> picture_asset;
-
-			if (film()->video_encoding() == VideoEncoding::JPEG2000) {
-				if (film()->three_d()) {
-					_j2k_picture_asset = std::make_shared<dcp::StereoJ2KPictureAsset>(rate, standard);
-				} else {
-					_j2k_picture_asset = std::make_shared<dcp::MonoJ2KPictureAsset>(rate, standard);
-				}
-				setup(_j2k_picture_asset);
-				picture_asset = _j2k_picture_asset;
-			} else {
-				_mpeg2_picture_asset = std::make_shared<dcp::MonoMPEG2PictureAsset>(rate);
-				setup(_mpeg2_picture_asset);
-				picture_asset = _mpeg2_picture_asset;
-			}
+			auto picture_asset = new_picture_asset(film(), rate, standard);
+			setup(picture_asset);
+			_j2k_picture_asset = dynamic_pointer_cast<dcp::J2KPictureAsset>(picture_asset);
+			_mpeg2_picture_asset = dynamic_pointer_cast<dcp::MPEG2PictureAsset>(picture_asset);
 
 			auto new_asset_filename = _output_dir / video_asset_filename(picture_asset, _reel_index, _reel_count, _content_summary);
 			if (_first_nonexistent_frame > 0) {
@@ -197,7 +241,7 @@ ReelWriter::setup_video(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 			}
 		} else {
 			DCPOMATIC_ASSERT(existing_asset_filename);
-			auto new_asset_filename = reuse_existing_asset(DCPAsset(DCPAsset::Type::VIDEO, *existing_asset_filename, period), job);
+			auto new_asset_filename = reuse_existing_asset(*existing_asset_filename, DCPAsset::Type::VIDEO, job);
 			if (new_asset_filename != *existing_asset_filename) {
 				remembered_assets.push_back(RememberedAsset(new_asset_filename.filename(), period, film()->video_identifier()));
 				film()->write_remembered_assets(remembered_assets);
@@ -219,7 +263,7 @@ ReelWriter::setup_audio(vector<DCPAsset> const& reusable_assets, shared_ptr<Job>
 	});
 
 	if (reusable_iter != reusable_assets.end()) {
-		reuse_existing_asset(*reusable_iter, job);
+		reuse_existing_asset(reusable_iter->file(), reusable_iter->type(), job);
 	} else {
 		auto lang = film()->audio_language();
 		_sound_asset = make_shared<dcp::SoundAsset>(
@@ -382,6 +426,11 @@ ReelWriter::write(shared_ptr<const dcp::AtmosFrame> atmos, AtmosMetadata metadat
 void
 ReelWriter::write(shared_ptr<dcp::MonoMPEG2PictureFrame> image)
 {
+	if (!_mpeg2_picture_asset_writer) {
+		/* We're not writing any data */
+		return;
+	}
+
 	_mpeg2_picture_asset_writer->write(image->data(), image->size());
 }
 

@@ -1108,11 +1108,11 @@ DCPContent::assets(shared_ptr<const Film> film) const
 			if (reel_asset->asset_ref().resolved()) {
 				if (auto file = reel_asset->asset_ref()->file()) {
 					if (dynamic_pointer_cast<dcp::ReelPictureAsset>(reel_asset)) {
-						assets.push_back({DCPAsset::Type::VIDEO, *file, *reel_periods_iter});
+						assets.push_back({DCPAsset::Type::VIDEO, *file, *reel_periods_iter, reel_asset->encrypted()});
 					} else if (dynamic_pointer_cast<dcp::ReelSoundAsset>(reel_asset)) {
-						assets.push_back({DCPAsset::Type::AUDIO, *file, *reel_periods_iter});
+						assets.push_back({DCPAsset::Type::AUDIO, *file, *reel_periods_iter, reel_asset->encrypted()});
 					} else if (dynamic_pointer_cast<dcp::ReelTextAsset>(reel_asset)) {
-						assets.push_back({DCPAsset::Type::TEXT, *file, *reel_periods_iter});
+						assets.push_back({DCPAsset::Type::TEXT, *file, *reel_periods_iter, reel_asset->encrypted()});
 					}
 				}
 			}

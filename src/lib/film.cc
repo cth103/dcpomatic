@@ -80,6 +80,7 @@
 #include <unistd.h>
 #include <algorithm>
 #include <cstdlib>
+#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <set>
@@ -2819,6 +2820,67 @@ Film::possible_reel_types() const
 }
 
 
+namespace {
+
+
+/* Whether any text of any overlap (other than dcp) satisfies predicate */
+bool
+has_text_if(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps, std::function<bool (shared_ptr<const TextContent>)> const& predicate)
+{
+	return std::any_of(overlaps.begin(), overlaps.end(), [dcp, &predicate](shared_ptr<const Content> c) {
+		return c != dcp && std::any_of(c->text.begin(), c->text.end(), predicate);
+	});
+}
+
+
+bool
+audio_is_reusable(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps, Film const& film)
+{
+	if (dcp->audio->mapping().input_channels() != film.audio_channels()) {
+		return false;
+	}
+	if (!dcp->audio->mapping().mapped_one_to_one()) {
+		return false;
+	}
+	return std::none_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
+		return c != dcp && c->audio && c->audio->mapping().mapped_output_channels().size() > 0;
+	});
+}
+
+
+bool
+burnt_in_use(shared_ptr<const TextContent> tc)
+{
+	return tc->use() && tc->burn();
+}
+
+
+bool
+unburnt_in_use(shared_ptr<const TextContent> tc)
+{
+	return tc->use() && !tc->burn();
+}
+
+
+bool
+asset_is_reusable(Film const& film, shared_ptr<const DCPContent> dcp, DCPAsset const& asset, vector<shared_ptr<const Content>> const& overlaps)
+{
+	switch (asset.type()) {
+	case DCPAsset::Type::VIDEO:
+		/* Check whether any of the texts in any of the overlaps is burnt-in */
+		return asset.encrypted() == film.encrypt_picture() && dcp->video_encoding() == film.video_encoding() && !has_text_if(dcp, overlaps, burnt_in_use);
+	case DCPAsset::Type::AUDIO:
+		return asset.encrypted() == film.encrypt_sound() && audio_is_reusable(dcp, overlaps, film);
+	case DCPAsset::Type::TEXT:
+		return asset.encrypted() == film.encrypt_text() && !has_text_if(dcp, overlaps, unburnt_in_use);
+	}
+	return false;
+}
+
+
+}
+
+
 vector<DCPAsset>
 Film::reusable_dcp_assets() const
 {
@@ -2842,35 +2904,6 @@ Film::reusable_dcp_assets() const
 		return overlaps;
 	};
 
-	auto video_is_reusable = [](shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps) {
-		/* Check that none of the texts in any of the overlaps are burnt-in */
-		return std::none_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
-			return c != dcp && std::any_of(c->text.begin(), c->text.end(), [](shared_ptr<const TextContent> tc) {
-				return tc->use() && tc->burn();
-			});
-		});
-	};
-
-	auto audio_is_reusable = [this](shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps) {
-		if (dcp->audio->mapping().input_channels() != audio_channels()) {
-			return false;
-		}
-		if (!dcp->audio->mapping().mapped_one_to_one()) {
-			return false;
-		}
-		return std::none_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
-			return c != dcp && c->audio && c->audio->mapping().mapped_output_channels().size() > 0;
-		});
-	};
-
-	auto text_is_reusable = [](shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps) {
-		return std::none_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
-			return c != dcp && std::any_of(c->text.begin(), c->text.end(), [](shared_ptr<const TextContent> tc) {
-				return tc->use() && !tc->burn();
-			});
-		});
-	};
-
 	for (auto i: content()) {
 		if (auto dcp = dynamic_pointer_cast<DCPContent>(i)) {
 			if ((dcp->standard() == dcp::Standard::INTEROP) != interop()) {
@@ -2881,23 +2914,8 @@ Film::reusable_dcp_assets() const
 					/* The asset's period does not match any reel in the DCP we will make */
 					continue;
 				}
-				auto overlaps = overlapping_content(asset.period());
-				switch (asset.type()) {
-				case DCPAsset::Type::VIDEO:
-					if (video_is_reusable(dcp, overlaps)) {
-						reusable.push_back(asset);
-					}
-					break;
-				case DCPAsset::Type::AUDIO:
-					if (audio_is_reusable(dcp, overlaps)) {
-						reusable.push_back(asset);
-					}
-					break;
-				case DCPAsset::Type::TEXT:
-					if (text_is_reusable(dcp, overlaps)) {
-						reusable.push_back(asset);
-					}
-					break;
+				if (asset_is_reusable(*this, dcp, asset, overlapping_content(asset.period()))) {
+					reusable.push_back(asset);
 				}
 			}
 		}

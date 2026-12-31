@@ -32,10 +32,11 @@ public:
 		TEXT
 	};
 
-	DCPAsset(Type type, boost::filesystem::path file, dcpomatic::DCPTimePeriod period)
+	DCPAsset(Type type, boost::filesystem::path file, dcpomatic::DCPTimePeriod period, bool encrypted)
 		: _type(type)
 		, _file(file)
 		, _period(period)
+		, _encrypted(encrypted)
 	{}
 
 	Type type() const {
@@ -47,10 +48,14 @@ public:
 	dcpomatic::DCPTimePeriod period() const {
 		return _period;
 	}
+	bool encrypted() const {
+		return _encrypted;
+	}
 
 private:
 	Type _type;
 	boost::filesystem::path _file;
 	dcpomatic::DCPTimePeriod _period;
+	bool _encrypted;
 };
 
