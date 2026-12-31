@@ -2823,12 +2823,12 @@ namespace {
 
 
 bool
-video_is_reusable(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps)
+has_burnt_or_unburnt_text(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps, bool burn)
 {
-	/* Check that none of the texts in any of the overlaps are burnt-in */
-	return std::none_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
-		return c != dcp && std::any_of(c->text.begin(), c->text.end(), [](shared_ptr<const TextContent> tc) {
-			return tc->use() && tc->burn();
+	/* Check whether any of the texts in any of the overlaps is burnt-in (burn true) or not (burn false) */
+	return std::any_of(overlaps.begin(), overlaps.end(), [dcp, burn](shared_ptr<const Content> c) {
+		return c != dcp && std::any_of(c->text.begin(), c->text.end(), [burn](shared_ptr<const TextContent> tc) {
+			return tc->use() && tc->burn() == burn;
 		});
 	});
 }
@@ -2850,26 +2850,34 @@ audio_is_reusable(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Cont
 
 
 bool
-text_is_reusable(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps)
+encrypt_for_type(Film const& film, DCPAsset::Type type)
 {
-	return std::none_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
-		return c != dcp && std::any_of(c->text.begin(), c->text.end(), [](shared_ptr<const TextContent> tc) {
-			return tc->use() && !tc->burn();
-		});
-	});
+	switch (type) {
+	case DCPAsset::Type::VIDEO:
+		return film.encrypt_picture();
+	case DCPAsset::Type::AUDIO:
+		return film.encrypt_sound();
+	case DCPAsset::Type::TEXT:
+		return film.encrypt_text();
+	}
+	return false;
 }
 
 
 bool
 asset_is_reusable(Film const& film, shared_ptr<const DCPContent> dcp, DCPAsset const& asset, vector<shared_ptr<const Content>> const& overlaps)
 {
+	if (asset.encrypted() != encrypt_for_type(film, asset.type())) {
+		return false;
+	}
+
 	switch (asset.type()) {
 	case DCPAsset::Type::VIDEO:
-		return asset.encrypted() == film.encrypt_picture() && dcp->video_encoding() == film.video_encoding() && video_is_reusable(dcp, overlaps);
+		return dcp->video_encoding() == film.video_encoding() && !has_burnt_or_unburnt_text(dcp, overlaps, true);
 	case DCPAsset::Type::AUDIO:
-		return asset.encrypted() == film.encrypt_sound() && audio_is_reusable(dcp, overlaps, film.audio_channels());
+		return audio_is_reusable(dcp, overlaps, film.audio_channels());
 	case DCPAsset::Type::TEXT:
-		return asset.encrypted() == film.encrypt_text() && text_is_reusable(dcp, overlaps);
+		return !has_burnt_or_unburnt_text(dcp, overlaps, false);
 	}
 	return false;
 }
