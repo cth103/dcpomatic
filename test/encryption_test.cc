@@ -183,7 +183,7 @@ BOOST_AUTO_TEST_CASE(encrypt_only_text)
 /** @return true if the picture MXF of the DCP that was made for this film is encrypted */
 static
 bool
-picture_encrypted(shared_ptr<const Film> film)
+picture_file_encrypted(shared_ptr<const Film> film)
 {
 	auto const file = find_file(film->dir(film->dcp_name()), "j2c_");
 	return dcp::MonoJ2KPictureAsset(file).encrypted();
@@ -242,7 +242,7 @@ BOOST_AUTO_TEST_CASE(unencrypted_assets_are_not_copied_into_encrypted_dcp)
 			make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
 			BOOST_REQUIRE(!wait_for_jobs());
 
-			BOOST_CHECK_EQUAL(picture_encrypted(film), encrypt_picture);
+			BOOST_CHECK_EQUAL(picture_file_encrypted(film), encrypt_picture);
 			BOOST_CHECK_EQUAL(cpl_picture_encrypted(film), encrypt_picture);
 			auto const sound = find_file(film->dir(film->dcp_name()), "pcm_");
 			BOOST_CHECK_EQUAL(dcp::SoundAsset(sound).encrypted(), encrypt_sound);
@@ -261,7 +261,7 @@ BOOST_AUTO_TEST_CASE(picture_encryption_change_does_not_reuse_picture_when_sound
 	film->set_encrypt_sound(true);
 	make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
 	BOOST_REQUIRE(!wait_for_jobs());
-	BOOST_CHECK(!picture_encrypted(film));
+	BOOST_CHECK(!picture_file_encrypted(film));
 
 	film->set_encrypt_picture(true);
 	make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
