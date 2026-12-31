@@ -249,6 +249,27 @@ BOOST_AUTO_TEST_CASE(picture_encryption_change_does_not_reuse_picture_when_sound
 }
 
 
+/** Check that an unencrypted picture from a DCP is not copied when only the picture must be encrypted */
+BOOST_AUTO_TEST_CASE(unencrypted_picture_is_not_copied_when_only_picture_is_encrypted)
+{
+	auto source = new_test_film("unencrypted_picture_is_not_copied_when_only_picture_is_encrypted_source", content_factory("test/data/red_24_with_sine.mp4"));
+	make_dcp(source, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+
+	auto film = new_test_film("unencrypted_picture_is_not_copied_when_only_picture_is_encrypted", { make_shared<DCPContent>(source->dir(source->dcp_name())) });
+	film->set_reuse_behaviour(Film::ReuseBehaviour::COPY);
+	film->set_encrypt_picture(true);
+	film->set_encrypt_sound(false);
+	for (auto const& asset: film->reusable_dcp_assets()) {
+		BOOST_CHECK(asset.type() != DCPAsset::Type::VIDEO);
+	}
+	make_dcp(film, TranscodeJob::ChangedBehaviour::IGNORE);
+	BOOST_REQUIRE(!wait_for_jobs());
+
+	BOOST_CHECK(cpl_picture_encrypted(film));
+}
+
+
 /** Check that a remembered picture which cannot be read is made again, rather than making the DCP fail */
 BOOST_AUTO_TEST_CASE(unreadable_remembered_picture_is_made_again_test)
 {
