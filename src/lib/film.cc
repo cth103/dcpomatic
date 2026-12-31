@@ -2823,21 +2823,32 @@ namespace {
 
 
 bool
-has_burnt_or_unburnt_text(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps, bool burn)
+has_burnt_text(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps)
 {
-	/* Check whether any of the texts in any of the overlaps is burnt-in (burn true) or not (burn false) */
-	return std::any_of(overlaps.begin(), overlaps.end(), [dcp, burn](shared_ptr<const Content> c) {
-		return c != dcp && std::any_of(c->text.begin(), c->text.end(), [burn](shared_ptr<const TextContent> tc) {
-			return tc->use() && tc->burn() == burn;
+	/* Check whether any of the texts in any of the overlaps is burnt-in */
+	return std::any_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
+		return c != dcp && std::any_of(c->text.begin(), c->text.end(), [](shared_ptr<const TextContent> tc) {
+			return tc->use() && tc->burn();
 		});
 	});
 }
 
 
 bool
-audio_is_reusable(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps, int film_channels)
+has_unburnt_text(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps)
 {
-	if (dcp->audio->mapping().input_channels() != film_channels) {
+	return std::any_of(overlaps.begin(), overlaps.end(), [dcp](shared_ptr<const Content> c) {
+		return c != dcp && std::any_of(c->text.begin(), c->text.end(), [](shared_ptr<const TextContent> tc) {
+			return tc->use() && !tc->burn();
+		});
+	});
+}
+
+
+bool
+audio_is_reusable(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Content>> const& overlaps, Film const& film)
+{
+	if (dcp->audio->mapping().input_channels() != film.audio_channels()) {
 		return false;
 	}
 	if (!dcp->audio->mapping().mapped_one_to_one()) {
@@ -2850,34 +2861,15 @@ audio_is_reusable(shared_ptr<const DCPContent> dcp, vector<shared_ptr<const Cont
 
 
 bool
-encrypt_for_type(Film const& film, DCPAsset::Type type)
-{
-	switch (type) {
-	case DCPAsset::Type::VIDEO:
-		return film.encrypt_picture();
-	case DCPAsset::Type::AUDIO:
-		return film.encrypt_sound();
-	case DCPAsset::Type::TEXT:
-		return film.encrypt_text();
-	}
-	return false;
-}
-
-
-bool
 asset_is_reusable(Film const& film, shared_ptr<const DCPContent> dcp, DCPAsset const& asset, vector<shared_ptr<const Content>> const& overlaps)
 {
-	if (asset.encrypted() != encrypt_for_type(film, asset.type())) {
-		return false;
-	}
-
 	switch (asset.type()) {
 	case DCPAsset::Type::VIDEO:
-		return dcp->video_encoding() == film.video_encoding() && !has_burnt_or_unburnt_text(dcp, overlaps, true);
+		return asset.encrypted() == film.encrypt_picture() && dcp->video_encoding() == film.video_encoding() && !has_burnt_text(dcp, overlaps);
 	case DCPAsset::Type::AUDIO:
-		return audio_is_reusable(dcp, overlaps, film.audio_channels());
+		return asset.encrypted() == film.encrypt_sound() && audio_is_reusable(dcp, overlaps, film);
 	case DCPAsset::Type::TEXT:
-		return !has_burnt_or_unburnt_text(dcp, overlaps, false);
+		return asset.encrypted() == film.encrypt_text() && !has_unburnt_text(dcp, overlaps);
 	}
 	return false;
 }
