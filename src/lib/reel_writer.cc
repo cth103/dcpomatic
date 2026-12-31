@@ -92,7 +92,7 @@ mxf_metadata()
 }
 
 
-/** @return a new picture asset with the frame rate and standard of the film, of the kind that its video encoding and 3D setting need */
+/** @return a new picture asset with the given frame rate and standard, of the kind that the video encoding and 3D setting of the film need */
 static
 shared_ptr<dcp::PictureAsset>
 new_picture_asset(shared_ptr<const Film> film, dcp::Fraction rate, dcp::Standard standard)
